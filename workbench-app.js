@@ -2823,10 +2823,14 @@
             return '<span class="campus-stat-pill">' + escapeHtml(c.name) + ' · ' + escapeHtml(String(c.count)) + '</span>';
           }).join('')
           : '';
+        var learnedHtml = d.learnedCount > 0
+          ? '<span>已自学习新套路 <strong>' + escapeHtml(String(d.learnedCount)) + '</strong> 条</span>'
+          : '';
         bar.innerHTML =
           '<span>校本实训闭环：累计核验 <strong>' + escapeHtml(String(d.totalVerifies || 0)) + '</strong> 次</span>' +
           '<span>高危拦截 <strong>' + escapeHtml(String(d.highRiskCount || 0)) + '</strong> 次</span>' +
-          '<span>匿名线索 <strong>' + escapeHtml(String(d.clueCount || 0)) + '</strong> 条</span>' +
+          '<span>有效线索 <strong>' + escapeHtml(String(d.clueCount || 0)) + '</strong> 条</span>' +
+          learnedHtml +
           tops;
         show(bar, true);
       })
@@ -2864,26 +2868,38 @@
     if (btnSubmit) {
       btnSubmit.addEventListener('click', function () {
         var content = txt ? txt.value.trim() : '';
-        if (content.length < 6) {
-          if (status) status.textContent = '请至少填写 6 个字的线索特征。';
+        if (content.length < 8) {
+          if (status) status.textContent = '请至少填写 8 个字的骗术特征描述。';
           return;
         }
         btnSubmit.disabled = true;
-        if (status) status.textContent = '正在脱敏并提交...';
+        if (status) status.textContent = '正在脱敏并自动鉴伪审核...';
         fetch('/api/report-clue', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
-            category: cat ? cat.value : '其他新型套路',
+            category: cat ? cat.value : '新型校园套路',
             text: content
           })
         }).then(function (r) { return r.json(); }).then(function (d) {
           btnSubmit.disabled = false;
           if (d && d.ok) {
-            if (status) status.textContent = '已脱敏收录（隐去 ' + (d.redactedCount || 0) + ' 处敏感信息），感谢共建校本知识库！';
-            if (txt) txt.value = '';
-            loadCampusStats();
-            setTimeout(closeModal, 1400);
+            if (d.verdict === 'approved' && d.entry) {
+              if (status) status.textContent = '自动审核通过！已作为新套路【' + d.entry.id + '：' + d.entry.title + '】实时写入校本知识库，系统已记住！';
+              if (txt) txt.value = '';
+              loadCampusStats();
+              setTimeout(closeModal, 2400);
+            } else if (d.verdict === 'duplicate') {
+              if (status) status.textContent = d.reason || '校本知识库已收录同类套路，已累计风险热度。';
+              if (txt) txt.value = '';
+              loadCampusStats();
+            } else if (d.verdict === 'rejected') {
+              if (status) status.textContent = '已自动过滤：' + (d.reason || '未识别到有效诈骗特征，未写入知识库。');
+            } else {
+              if (status) status.textContent = d.reason || '已脱敏暂存待审核。';
+              if (txt) txt.value = '';
+              loadCampusStats();
+            }
           } else {
             if (status) status.textContent = (d && d.error) || '提交失败，请稍后重试。';
           }
