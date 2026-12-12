@@ -1068,7 +1068,7 @@ async function auditClueWithLlm(redactedText, userCategory) {
 }
 
 async function handleReportClue(req, res) {
-  const ip = getClientIp(req);
+  const ip = clientIp(req);
   const now = Date.now();
   const recent = (CLUE_RATE_LIMIT.get(ip) || []).filter((t) => now - t < 60000);
   if (recent.length >= 5) {
@@ -1079,9 +1079,10 @@ async function handleReportClue(req, res) {
 
   let body;
   try {
-    body = await readJsonBody(req);
+    const rawBody = await readBody(req, MAX_BODY_BYTES);
+    body = JSON.parse(rawBody || '{}');
   } catch (err) {
-    return sendJson(res, 400, { ok: false, error: err && err.message ? err.message : '请求格式错误' });
+    return sendJson(res, 400, { ok: false, error: '请求格式错误' });
   }
   const rawText = typeof body.text === 'string' ? body.text.trim() : '';
   const category = typeof body.category === 'string' ? body.category.trim().slice(0, 24) : '新型校园套路';
