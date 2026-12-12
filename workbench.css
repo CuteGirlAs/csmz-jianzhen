@@ -2374,3 +2374,160 @@ body.defense-mode .opt-text {
     scroll-behavior: auto !important;
   }
 }
+
+/* 校本 RAG 折叠依据条 */
+details.rag-wrap {
+  margin-top: 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--bg-desk);
+  padding: 10px 14px;
+}
+
+.rag-summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  user-select: none;
+}
+
+.rag-summary::-webkit-details-marker {
+  display: none;
+}
+
+.rag-summary::after {
+  content: '展开';
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+details.rag-wrap[open] > .rag-summary::after {
+  content: '收起';
+}
+
+details.rag-wrap[open] > .rag-list {
+  margin-top: 10px;
+}
+
+/* 校本高频风险脱敏统计条 */
+.campus-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-md);
+  background: var(--bg-paper);
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+
+.campus-stats-bar strong {
+  color: var(--ink-primary);
+  font-weight: 650;
+}
+
+.campus-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-desk);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+/* 匿名线索上报极简弹窗 */
+.clue-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.clue-modal[hidden] {
+  display: none;
+}
+
+.clue-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-lg, 14px);
+  padding: 18px 20px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+.clue-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.clue-modal-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink-primary);
+}
+
+.clue-modal-hint {
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.clue-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+
+.clue-field select,
+.clue-field textarea {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+  box-sizing: border-box;
+}
+
+.clue-field select {
+  min-height: 42px;
+}
+
+.clue-status {
+  margin: 0 0 10px;
+  min-height: 1.2em;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.clue-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+}

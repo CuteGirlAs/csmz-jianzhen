@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <!-- 字体自托管（无外网服务器也能正常显示）-->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="workbench.css?v=20261213a">
+<link rel="stylesheet" href="workbench.css?v=20261213b">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
   </div>
   <div class="wb-topbar-right">
     <span id="ai-status-badge" class="ai-status-badge"><i class="dot" aria-hidden="true"></i><span id="ai-status-text">双引擎核验就绪中...</span></span>
-    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-toggle-defense" aria-pressed="false">答辩演示导播 (D)</button>
+    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-toggle-defense" aria-pressed="false" hidden>演示导播 (D)</button>
   </div>
 </header>
 
@@ -151,10 +151,10 @@
             <h2 class="wb-sec-title" style="margin-top:20px;">破绽解读</h2>
             <div id="point-list" class="point-list"></div>
 
-            <div id="rag-wrap" class="rag-wrap" hidden>
-              <h2 class="wb-sec-title" style="margin-top:20px;">知识库参考</h2>
+            <details id="rag-wrap" class="rag-wrap" hidden open>
+              <summary id="rag-summary" class="rag-summary">校本知识库依据</summary>
               <div id="rag-list" class="rag-list"></div>
-            </div>
+            </details>
 
             <h2 class="wb-sec-title" style="margin-top:20px;">应对建议</h2>
             <p id="next-step-text" style="font-size:0.9375rem;color:var(--ink-secondary);margin-bottom:12px;"></p>
@@ -163,9 +163,10 @@
             <div class="wb-actions-row" style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
               <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-reply">复制提醒</button>
               <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-to-elder">转长辈语音卡</button>
+              <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-report-clue">匿名上报新骗术</button>
             </div>
 
-            <p class="wb-disclaim">仅供参考，涉转账请核实 <strong>96110</strong> 或辅导员。</p>
+            <p class="wb-disclaim">仅供参考，涉转账请核实 <strong>96110</strong>、辅导员或学校官网 <strong>csmzxy.edu.cn</strong>。</p>
           </div>
         </div>
 
@@ -177,6 +178,7 @@
         <h1 class="wb-view-title">真实骗术案例</h1>
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">换一批</button>
       </div>
+      <div id="campus-stats-bar" class="campus-stats-bar" hidden aria-live="polite"></div>
 
       <div class="wb-grid-2">
 
@@ -283,7 +285,35 @@
   <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-close-defense" style="color:#fff;border-color:#52525b;">收起导播</button>
 </aside>
 
-<script src="data-bank.js?v=20261213a" defer></script>
-<script src="workbench-app.js?v=20261213a" defer></script>
+<div id="clue-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="clue-modal-title">
+  <div class="clue-modal-card">
+    <div class="clue-modal-head">
+      <h3 id="clue-modal-title">匿名上报可疑线索</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clue-close" aria-label="关闭">关闭</button>
+    </div>
+    <p class="clue-modal-hint">提交前将自动隐去手机号、身份证号与银行卡号，经审核后补充至校本反诈知识库。</p>
+    <label class="clue-field">
+      <span>骗术类型</span>
+      <select id="clue-category">
+        <option value="校园钓鱼">冒充学校 / 助学金 / 教务通知</option>
+        <option value="兼职刷单">校园兼职 / 刷单垫付</option>
+        <option value="AI深度伪造">AI 换脸 / 拟声冒充熟人</option>
+        <option value="虚假理赔">快递理赔 / 冒充客服扣费</option>
+        <option value="其他新型套路">其他新型套路</option>
+      </select>
+    </label>
+    <label class="clue-field">
+      <span>可疑话术或网址特征</span>
+      <textarea id="clue-text" rows="4" maxlength="500" placeholder="粘贴你遇到的可疑话术或链接特征（无需填个人信息）"></textarea>
+    </label>
+    <p id="clue-status" class="clue-status" aria-live="polite"></p>
+    <div class="clue-modal-actions">
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-clue-submit">脱敏提交线索</button>
+    </div>
+  </div>
+</div>
+
+<script src="data-bank.js?v=20261213b" defer></script>
+<script src="workbench-app.js?v=20261213b" defer></script>
 </body>
 </html>

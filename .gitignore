@@ -3,8 +3,9 @@
 .env.*
 !.env.example
 
-# 依赖与本地缓存
+# 依赖、运行数据与本地缓存
 node_modules/
+data/
 .taste-skill/
 *.log
 .DS_Store

@@ -923,12 +923,122 @@ async function handleVerify(req, res) {
     latency_ms: Date.now() - startedAt,
   });
 
+  recordVerifyStats(data.riskLevel, ragMatches);
+
   return sendJson(res, 200, {
     ok: true,
     cached: false,
     data,
     ragMatches,
     redacted: { total: privacy.total, summary: privacy.summary },
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 匿名线索上报与脱敏统计闭环（data/telemetry.json & data/clues.jsonl）
+ * ------------------------------------------------------------------ */
+const DATA_DIR = path.join(ROOT_DIR, 'data');
+const TELEMETRY_FILE = path.join(DATA_DIR, 'telemetry.json');
+const CLUES_FILE = path.join(DATA_DIR, 'clues.jsonl');
+const CLUE_RATE_LIMIT = new Map();
+
+function loadTelemetry() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(TELEMETRY_FILE, 'utf8'));
+    if (raw && typeof raw === 'object') {
+      return {
+        totalVerifies: Number(raw.totalVerifies) || 0,
+        highRiskCount: Number(raw.highRiskCount) || 0,
+        clueCount: Number(raw.clueCount) || 0,
+        categories: raw.categories && typeof raw.categories === 'object' ? raw.categories : {},
+      };
+    }
+  } catch { /* ignore */ }
+  return { totalVerifies: 0, highRiskCount: 0, clueCount: 0, categories: {} };
+}
+
+const TELEMETRY = loadTelemetry();
+
+function persistTelemetry() {
+  setImmediate(() => {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFile(TELEMETRY_FILE, JSON.stringify(TELEMETRY, null, 2), () => {});
+    } catch { /* ignore */ }
+  });
+}
+
+function recordVerifyStats(riskLevel, ragMatches) {
+  TELEMETRY.totalVerifies += 1;
+  if (riskLevel === 'high') TELEMETRY.highRiskCount += 1;
+  const cat = Array.isArray(ragMatches) && ragMatches.length && ragMatches[0].category
+    ? String(ragMatches[0].category)
+    : (riskLevel === 'safe' ? '正常通知' : '综合可疑特征');
+  TELEMETRY.categories[cat] = (Number(TELEMETRY.categories[cat]) || 0) + 1;
+  persistTelemetry();
+}
+
+function handleStats(req, res) {
+  const topCategories = Object.entries(TELEMETRY.categories)
+    .filter(([k]) => k && k !== '正常通知')
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, count]) => ({ name, count }));
+  return sendJson(res, 200, {
+    ok: true,
+    totalVerifies: TELEMETRY.totalVerifies,
+    highRiskCount: TELEMETRY.highRiskCount,
+    clueCount: TELEMETRY.clueCount,
+    kbCount: KNOWLEDGE_BASE.length,
+    topCategories,
+  });
+}
+
+async function handleReportClue(req, res) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const recent = (CLUE_RATE_LIMIT.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= 5) {
+    return sendJson(res, 429, { ok: false, error: '提交太频繁了，请 1 分钟后再试' });
+  }
+  recent.push(now);
+  CLUE_RATE_LIMIT.set(ip, recent);
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    return sendJson(res, 400, { ok: false, error: err && err.message ? err.message : '请求格式错误' });
+  }
+  const rawText = typeof body.text === 'string' ? body.text.trim() : '';
+  const category = typeof body.category === 'string' ? body.category.trim().slice(0, 24) : '其他新型套路';
+  if (rawText.length < 6 || rawText.length > 500) {
+    return sendJson(res, 400, { ok: false, error: '线索内容需在 6～500 字之间' });
+  }
+
+  const sanitized = sanitizePrivacy(rawText);
+  const record = {
+    ts: new Date().toISOString(),
+    category: category || '其他新型套路',
+    text: sanitized.sanitizedText,
+    redactedCount: sanitized.total,
+    status: 'pending_review',
+  };
+  try {
+    await fsp.mkdir(DATA_DIR, { recursive: true });
+    await fsp.appendFile(CLUES_FILE, JSON.stringify(record) + '\n', 'utf8');
+  } catch {
+    return sendJson(res, 500, { ok: false, error: '线索暂存失败，请稍后重试' });
+  }
+
+  TELEMETRY.clueCount += 1;
+  TELEMETRY.categories[record.category] = (Number(TELEMETRY.categories[record.category]) || 0) + 1;
+  persistTelemetry();
+
+  return sendJson(res, 200, {
+    ok: true,
+    redactedCount: sanitized.total,
+    clueCount: TELEMETRY.clueCount,
   });
 }
 
@@ -1057,6 +1167,20 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED', error: '请求方法不被允许' });
       }
       return await handleTts(req, res, url);
+    }
+
+    if (pathname === '/api/stats') {
+      if (method !== 'GET' && method !== 'HEAD') {
+        return sendJson(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED', error: '请求方法不被允许' });
+      }
+      return handleStats(req, res);
+    }
+
+    if (pathname === '/api/report-clue') {
+      if (method !== 'POST') {
+        return sendJson(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED', error: '请求方法不被允许' });
+      }
+      return await handleReportClue(req, res);
     }
 
     if (pathname.startsWith('/api/')) {

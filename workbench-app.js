@@ -751,6 +751,11 @@
       list.innerHTML = '';
       return;
     }
+    var ragSummary = $('#rag-summary');
+    if (ragSummary) {
+      var ids = matches.map(function (m) { return m.id || 'KB'; }).join('、');
+      ragSummary.textContent = '已命中校本知识库 ' + matches.length + ' 条依据（' + ids + '）';
+    }
     list.innerHTML = matches.map(function (m) {
       var jump = m.archiveId
         ? '<button type="button" class="rag-jump" data-open-archive="' + escapeHtml(m.archiveId) + '">查看完整校本案卷 ' + escapeHtml(m.archiveId) + ' →</button>'
@@ -2806,6 +2811,90 @@
      11. 启动
      ========================================================================= */
 
+  function loadCampusStats() {
+    var bar = $('#campus-stats-bar');
+    if (!bar || typeof fetch !== 'function') return;
+    fetch('/api/stats', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        var tops = Array.isArray(d.topCategories) && d.topCategories.length
+          ? d.topCategories.slice(0, 3).map(function (c) {
+            return '<span class="campus-stat-pill">' + escapeHtml(c.name) + ' · ' + escapeHtml(String(c.count)) + '</span>';
+          }).join('')
+          : '';
+        bar.innerHTML =
+          '<span>校本实训闭环：累计核验 <strong>' + escapeHtml(String(d.totalVerifies || 0)) + '</strong> 次</span>' +
+          '<span>高危拦截 <strong>' + escapeHtml(String(d.highRiskCount || 0)) + '</strong> 次</span>' +
+          '<span>匿名线索 <strong>' + escapeHtml(String(d.clueCount || 0)) + '</strong> 条</span>' +
+          tops;
+        show(bar, true);
+      })
+      .catch(function () { /* 离线模式静默隐藏 */ });
+  }
+
+  function bindClueReport() {
+    var btnOpen = $('#btn-report-clue');
+    var modal = $('#clue-modal');
+    var btnClose = $('#btn-clue-close');
+    var btnSubmit = $('#btn-clue-submit');
+    var txt = $('#clue-text');
+    var cat = $('#clue-category');
+    var status = $('#clue-status');
+    if (!btnOpen || !modal) return;
+
+    function closeModal() {
+      show(modal, false);
+      if (status) status.textContent = '';
+    }
+
+    btnOpen.addEventListener('click', function () {
+      if (txt && state.lastText && !txt.value.trim()) {
+        txt.value = state.lastText.slice(0, 480);
+      }
+      if (status) status.textContent = '';
+      show(modal, true);
+    });
+
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+
+    if (btnSubmit) {
+      btnSubmit.addEventListener('click', function () {
+        var content = txt ? txt.value.trim() : '';
+        if (content.length < 6) {
+          if (status) status.textContent = '请至少填写 6 个字的线索特征。';
+          return;
+        }
+        btnSubmit.disabled = true;
+        if (status) status.textContent = '正在脱敏并提交...';
+        fetch('/api/report-clue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            category: cat ? cat.value : '其他新型套路',
+            text: content
+          })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          btnSubmit.disabled = false;
+          if (d && d.ok) {
+            if (status) status.textContent = '已脱敏收录（隐去 ' + (d.redactedCount || 0) + ' 处敏感信息），感谢共建校本知识库！';
+            if (txt) txt.value = '';
+            loadCampusStats();
+            setTimeout(closeModal, 1400);
+          } else {
+            if (status) status.textContent = (d && d.error) || '提交失败，请稍后重试。';
+          }
+        }).catch(function () {
+          btnSubmit.disabled = false;
+          if (status) status.textContent = '当前为离线模式，联网后可提交新线索。';
+        });
+      });
+    }
+  }
+
   function boot() {
     buildSampleChips();
     bindNav();
@@ -2816,6 +2905,7 @@
     bindArena();
     bindDefense();
     bindKeyboard();
+    bindClueReport();
 
     show($('#defense-dock'), false);
 
@@ -2831,6 +2921,7 @@
     renderArena();
 
     checkAiStatus();
+    loadCampusStats();
     applyRoute();
 
     window.addEventListener('hashchange', function () { applyRoute(); });
