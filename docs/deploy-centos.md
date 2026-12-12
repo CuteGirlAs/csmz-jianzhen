@@ -17,7 +17,7 @@ csmz-jianzhen/
 ├── knowledge-base.json      ← ★ 本地静态反诈知识库（RAG 召回必需）
 ├── favicon.svg
 ├── share.jpg                （可选，分享图）
-├── .env                     ← 在服务器上新建/上传，填 DEEPSEEK_API_KEY
+├── .env                     ← 在服务器上新建/上传，可选填 LLM_API_KEY / LLM_API_URL / LLM_MODEL
 ├── vendor/fonts/            ← ★ 字体（自托管，不再依赖 Google）共 212 KB
 │   ├── fonts.css
 │   ├── manrope-{400,500,600,700,800}-latin.woff2
@@ -51,9 +51,9 @@ mkdir -p /opt/jianzhen && cd /opt/jianzhen
 # .env（密钥只在服务端，下发不到前端）
 cat > .env <<'EOF'
 PORT=3000
-DEEPSEEK_API_KEY=sk-你的密钥
-DEEPSEEK_API_URL=https://api.deepseek.com/chat/completions
-DEEPSEEK_MODEL=deepseek-chat
+LLM_API_KEY=sk-你的密钥
+LLM_API_URL=https://你的兼容接口地址/chat/completions
+LLM_MODEL=你的模型名称
 MAX_INPUT_CHARS=800
 RATE_LIMIT_PER_MIN=10
 RATE_LIMIT_PER_DAY=60

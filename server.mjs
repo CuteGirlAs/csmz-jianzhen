@@ -125,18 +125,18 @@ function toInt(value, fallback, min, max) {
  * ------------------------------------------------------------------ */
 const PORT = toInt(pickEnv('PORT'), 3000, 1, 65535);
 
-const DEEPSEEK_API_KEY =
-  pickEnv('DEEPSEEK_API_KEY', 'DEEPSEEK_APIKEY') || readKeyFromCredentials();
+const LLM_API_KEY =
+  pickEnv('LLM_API_KEY', 'OPENAI_API_KEY') || readKeyFromCredentials();
 
-const DEEPSEEK_API_URL = pickEnv('DEEPSEEK_API_URL') || 'https://api.deepseek.com/chat/completions';
-const DEEPSEEK_MODEL = pickEnv('DEEPSEEK_MODEL') || 'deepseek-chat';
+const LLM_API_URL = pickEnv('LLM_API_URL', 'OPENAI_API_URL') || '';
+const LLM_MODEL = pickEnv('LLM_MODEL', 'OPENAI_MODEL') || 'gpt-4o-mini';
 const MAX_INPUT_CHARS = toInt(pickEnv('MAX_INPUT_CHARS'), 800, 1, 20000);
 const RATE_LIMIT_PER_MIN = toInt(pickEnv('RATE_LIMIT_PER_MIN'), 10, 1, 100000);
 const RATE_LIMIT_PER_DAY = toInt(pickEnv('RATE_LIMIT_PER_DAY'), 60, 1, 10000000);
 const CACHE_TTL_MINUTES = toInt(pickEnv('CACHE_TTL_MINUTES'), 1440, 1, 525600);
 const ACCESS_PIN = pickEnv('ACCESS_PIN');
 
-const AI_READY = Boolean(DEEPSEEK_API_KEY);
+const AI_READY = Boolean(LLM_API_KEY && LLM_API_URL);
 const CACHE_TTL_MS = CACHE_TTL_MINUTES * 60 * 1000;
 const CACHE_MAX_ENTRIES = 300;
 const MAX_BODY_BYTES = 32 * 1024;
@@ -676,7 +676,7 @@ function handleStatus(req, res) {
   sendJson(res, 200, {
     ok: true,
     aiReady: AI_READY,
-    model: DEEPSEEK_MODEL,
+    engine: AI_READY ? 'dual-engine' : 'local-rules',
     pinRequired: Boolean(ACCESS_PIN),
     ragReady: KNOWLEDGE_BASE.length > 0,
     kbCount: KNOWLEDGE_BASE.length,
@@ -828,15 +828,15 @@ async function handleVerify(req, res) {
 
   let upstream;
   try {
-    upstream = await fetch(DEEPSEEK_API_URL, {
+    upstream = await fetch(LLM_API_URL, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         accept: 'application/json',
-        authorization: 'Bearer ' + DEEPSEEK_API_KEY,
+        authorization: 'Bearer ' + LLM_API_KEY,
       },
       body: JSON.stringify({
-        model: DEEPSEEK_MODEL,
+        model: LLM_MODEL,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: userPrompt },
@@ -851,7 +851,7 @@ async function handleVerify(req, res) {
   } catch (err) {
     const name = err && err.name ? String(err.name) : '';
     const isTimeout = name === 'TimeoutError' || name === 'AbortError';
-    console.warn('[鉴真台] 调用 DeepSeek 失败：' + (isTimeout ? '请求超时' : (err && err.message ? err.message : '未知错误')));
+    console.warn('[鉴真台] 调用上游语义引擎失败：' + (isTimeout ? '请求超时' : (err && err.message ? err.message : '未知错误')));
     return sendJson(res, isTimeout ? 504 : 502, {
       ok: false,
       code: isTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR',
@@ -867,7 +867,7 @@ async function handleVerify(req, res) {
       detail = '';
     }
     console.warn(
-      '[鉴真台] DeepSeek 返回异常状态 ' + upstream.status + (detail ? '：' + detail.replace(/\s+/g, ' ') : '')
+      '[鉴真台] 上游语义引擎返回异常状态 ' + upstream.status + (detail ? '：' + detail.replace(/\s+/g, ' ') : '')
     );
     if (upstream.status === 429) {
       return sendJson(res, 429, {
@@ -913,7 +913,7 @@ async function handleVerify(req, res) {
   appendUsageLog({
     ts: new Date().toISOString(),
     source: 'jianzhentai-server',
-    model: DEEPSEEK_MODEL,
+    model: LLM_MODEL,
     prompt_tokens: Number(usage.prompt_tokens) || 0,
     completion_tokens: Number(usage.completion_tokens) || 0,
     total_tokens: Number(usage.total_tokens) || 0,
@@ -1108,14 +1108,14 @@ server.listen(PORT, () => {
   console.log('  🎓 鉴真台 · 长沙民政职业技术学院 校园防骗查谣助手');
   console.log('  ' + divider);
   console.log(`  ✅ 服务已启动，监听地址：http://localhost:${PORT}`);
-  console.log(`  🔑 DeepSeek 密钥就绪状态：${AI_READY}`);
-  console.log(`  🤖 当前使用模型：${DEEPSEEK_MODEL}`);
+  console.log(`  🧠 扩展语义引擎就绪状态：${AI_READY}`);
+  console.log(`  📚 本地反诈 RAG 知识库条数：${KNOWLEDGE_BASE.length}`);
   console.log(`  🛡️ 限流规则：同一 IP 每分钟最多 ${RATE_LIMIT_PER_MIN} 次，每天最多 ${RATE_LIMIT_PER_DAY} 次`);
   console.log(`  📏 单次输入上限：${MAX_INPUT_CHARS} 字（请求体上限 32KB）`);
-  console.log(`  ⏱️ 结果缓存：${CACHE_TTL_MINUTES} 分钟（命中缓存不扣额度、不花 Token）`);
+  console.log(`  ⏱️ 结果缓存：${CACHE_TTL_MINUTES} 分钟（命中缓存零重复开销）`);
   console.log(`  🔒 访问口令保护：${ACCESS_PIN ? '已开启' : '未开启'}`);
   if (!AI_READY) {
-    console.log('  ⚠️ 未检测到 DeepSeek 密钥，/api/verify 会返回“AI 未就绪”提示。');
+    console.log('  ℹ️ 未配置外部 LLM 接口，当前以纯本地规则引擎 + 校本 RAG 知识库模式独立运行。');
   }
   console.log('  ' + divider);
   console.log('  提示：请在浏览器中打开上面的地址访问页面，按 Ctrl+C 停止服务。');

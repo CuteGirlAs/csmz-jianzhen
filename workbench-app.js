@@ -956,8 +956,8 @@
       var res = normalizeApiResult(data);
       if (!res) throw new Error('EMPTY');
       var srcLabel = (data.ragMatches && data.ragMatches.length)
-        ? 'DeepSeek AI + 本地知识库 RAG'
-        : 'DeepSeek AI 分析';
+        ? '本地规则 + 校本 RAG 双引擎'
+        : '双引擎语义核验';
       finish(res, srcLabel);
     }).catch(function (err) {
       var msg = 'AI 服务暂时没响应，已用本地规则帮你分析';
@@ -1012,7 +1012,7 @@
         badge.classList.remove('is-offline');
         badge.classList.add('is-online');
       }
-      setText(label, 'DeepSeek AI 已就绪');
+      setText(label, '双引擎核验已就绪');
       if (pinRequired) {
         state.pinRequired = true;
         show($('#pin-box'), true);
@@ -1030,7 +1030,7 @@
         var d = data || {};
         var isOnline =
           d.online === true || d.aiOnline === true || d.ready === true ||
-          d.status === 'ok' || d.ok === true || d.deepseek === true;
+          d.status === 'ok' || d.ok === true;
         if (isOnline) online(!!d.pinRequired);
         else offline();
       })
