@@ -15,9 +15,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = __dirname;
 const ENV_FILE = path.join(ROOT_DIR, '.env');
-const CREDENTIALS_FILE = 'C:/Users/17535/.dsh/.credentials.yaml';
-const USAGE_LOG_DIR = 'D:/Antigravity/Tools/deepseek-bridge';
-const USAGE_LOG_FILE = path.join(USAGE_LOG_DIR, 'usage-log.jsonl');
+const CREDENTIALS_FILE = path.join(os.homedir(), '.dsh', '.credentials.yaml');
+const USAGE_LOG_FILE = process.env.USAGE_LOG_FILE || '';
+const USAGE_LOG_DIR = USAGE_LOG_FILE ? path.dirname(USAGE_LOG_FILE) : '';
 
 /* ------------------------------------------------------------------ *
  * 轻量健壮的 .env 解析器（零依赖）

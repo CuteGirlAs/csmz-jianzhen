@@ -10,6 +10,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# 私人运维与交接文件（含服务器信息，不公开）
+# 私人运维、交接与参赛过程草稿（仅本地保留，不推送到公开仓库）
 HANDOFF.md
+DESIGN.md
+PRODUCT.md
+docs/design-debt.md
+docs/1.*.md
+docs/3*.md
 一键同步到腾讯云服务器.bat
