@@ -1,0 +1,15 @@
+# 敏感配置与密钥（严禁提交）
+.env
+.env.*
+!.env.example
+
+# 依赖与本地缓存
+node_modules/
+.taste-skill/
+*.log
+.DS_Store
+Thumbs.db
+
+# 私人运维与交接文件（含服务器信息，不公开）
+HANDOFF.md
+一键同步到腾讯云服务器.bat

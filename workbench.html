@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鉴真台 · 长沙民政校园防骗查谣与骗术案卷库</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- 字体自托管（无外网服务器也能正常显示）-->
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="workbench.css?v=20261211c">
+</head>
+<body>
+
+<header class="wb-topbar">
+  <div class="wb-topbar-left">
+    <a class="wb-brand" href="index.html">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l7 3v5.6c0 4.2-2.9 7.5-7 8.4-4.1-.9-7-4.2-7-8.4V6l7-3z"/>
+        <path d="M9.2 11.9l2 2 3.6-3.6"/>
+      </svg>
+      <span>鉴真台</span>
+    </a>
+    <span class="wb-topbar-divider" aria-hidden="true"></span>
+    <span class="wb-topbar-title">长沙民政校园防骗查谣与骗术案卷库</span>
+  </div>
+  <div class="wb-topbar-right">
+    <span id="ai-status-badge" class="ai-status-badge"><i class="dot" aria-hidden="true"></i><span id="ai-status-text">正在连接 DeepSeek AI...</span></span>
+    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-toggle-defense" aria-pressed="false">答辩演示导播 (D)</button>
+  </div>
+</header>
+
+<div class="wb-shell">
+
+  <aside class="wb-sidebar" aria-label="功能菜单">
+    <button type="button" class="wb-nav-item is-active" data-view="verify">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/>
+        <path d="M20 20l-3.6-3.6"/>
+      </svg>
+      <span class="nav-full">查群消息真假</span>
+      <span class="nav-short">查真假</span>
+    </button>
+    <button type="button" class="wb-nav-item" data-view="archive">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11z"/>
+        <path d="M8 12.5h8"/>
+        <path d="M8 16h5"/>
+      </svg>
+      <span class="nav-full">翻翻真实案例</span>
+      <span class="nav-short">真案例</span>
+    </button>
+    <button type="button" class="wb-nav-item" data-view="elder">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.5"/>
+        <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>
+      </svg>
+      <span class="nav-full">给长辈做防骗卡</span>
+      <span class="nav-short">长辈卡</span>
+    </button>
+    <button type="button" class="wb-nav-item" data-view="arena">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="8"/>
+        <circle cx="12" cy="12" r="3.2"/>
+      </svg>
+      <span class="nav-full">防骗眼力小测试</span>
+      <span class="nav-short">小测试</span>
+    </button>
+    <p class="wb-compliance-note">含 AI 辅助生成内容，已按《标识办法》标注。</p>
+  </aside>
+
+  <main class="wb-main" id="main-content">
+
+    <section id="view-verify" class="wb-view is-active">
+      <div class="wb-notice" role="note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8h.01M11 12h1v4h1"/>
+        </svg>
+        <p>鉴真台是<b>反诈学习辅助工具</b>：AI 也会出错，分析结果只供参考，<b>不能替代公安判断</b>。拿不准的可疑消息，请打 <b>96110</b> 或找辅导员 / 学校保卫处核实，切勿只凭本页结果决定是否转账。</p>
+      </div>
+
+      <div class="wb-lead-bar">
+        <h1 class="wb-view-title">查群消息真假</h1>
+        <p class="wb-view-desc">把群通知、兼职招聘或拿不准的传闻贴进来，AI 用大白话帮你找出哪里不对劲。</p>
+      </div>
+
+      <div class="wb-grid-2">
+
+        <div class="wb-card">
+          <span class="wb-label wb-m-hide">点一个常见例子试试：</span>
+          <div class="sample-chips" id="sample-chips"></div>
+
+          <div id="pin-box" style="margin-top:12px;" hidden>
+            <label class="wb-label" for="access-pin-input">访问口令</label>
+            <input id="access-pin-input" class="wb-input" type="password" placeholder="请输入访问口令">
+          </div>
+
+          <div id="ocr-drop" class="ocr-drop" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="M3 15l4.5-4.5 3.5 3.5 3-3L21 16"/>
+              <circle cx="8.5" cy="9.5" r="1.2"/>
+            </svg>
+            <div>
+              <p class="ocr-drop-t"><strong>上传截图识字</strong></p>
+              <p class="ocr-drop-d">支持短信、聊天、通知截图，本地识别不上传原图。</p>
+            </div>
+            <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-ocr-pick">选图</button>
+            <input id="ocr-file" type="file" accept="image/*" hidden>
+            <p class="ocr-status" id="ocr-status" aria-live="polite"></p>
+          </div>
+
+          <label class="wb-label wb-m-hide" for="verify-input" style="margin-top:14px;">粘贴消息或链接：</label>
+          <textarea id="verify-input" class="wb-textarea" rows="5" placeholder="粘贴可疑群消息、短信或陌生链接..."></textarea>
+
+          <label class="privacy-toggle" for="privacy-mask-toggle">
+            <input id="privacy-mask-toggle" type="checkbox" checked>
+            <span>自动打码手机号、身份证与验证码</span>
+          </label>
+
+          <div class="wb-actions-row" style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="wb-btn wb-btn-primary" id="btn-run-verify">帮我查真假</button>
+            <button type="button" class="wb-btn wb-btn-ghost" id="btn-clear-input">清空</button>
+          </div>
+
+          <div id="annotated-wrap" style="margin-top:20px;">
+            <h2 class="wb-sec-title">原文标注</h2>
+            <div id="annotated-output" class="annotated-box" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="wb-card">
+          <div id="verify-skeleton" class="sk-wrap" hidden>
+            <div class="sk-bar"></div>
+            <div class="sk-bar"></div>
+            <div class="sk-bar"></div>
+            <p style="font-size:0.875rem;color:var(--ink-muted);margin-top:10px;">DeepSeek AI 分析中...</p>
+          </div>
+
+          <div id="verdict-content">
+            <p id="privacy-banner" class="privacy-banner" hidden aria-live="polite"></p>
+            <div id="verdict-box" class="verdict-box is-high">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <span id="verdict-tag" class="verdict-tag">待核对 · 请先核实</span>
+                <span id="verdict-source" class="verdict-source">分析就绪</span>
+              </div>
+              <h3 id="verdict-title" class="verdict-title"></h3>
+              <p id="verdict-summary" class="verdict-summary"></p>
+            </div>
+
+            <h2 class="wb-sec-title" style="margin-top:20px;">破绽解读</h2>
+            <div id="point-list" class="point-list"></div>
+
+            <div id="rag-wrap" class="rag-wrap" hidden>
+              <h2 class="wb-sec-title" style="margin-top:20px;">知识库参考</h2>
+              <div id="rag-list" class="rag-list"></div>
+            </div>
+
+            <h2 class="wb-sec-title" style="margin-top:20px;">应对建议</h2>
+            <p id="next-step-text" style="font-size:0.9375rem;color:var(--ink-secondary);margin-bottom:12px;"></p>
+            <div id="reply-template" class="reply-box"></div>
+
+            <div class="wb-actions-row" style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-reply">复制提醒</button>
+              <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-to-elder">转长辈语音卡</button>
+            </div>
+
+            <p class="wb-disclaim">仅供参考，涉转账请核实 <strong>96110</strong> 或辅导员。</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="view-archive" class="wb-view">
+      <div class="wb-lead-bar archive-lead">
+        <h1 class="wb-view-title">真实骗术案例</h1>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">换一批</button>
+      </div>
+
+      <div class="wb-grid-2">
+
+        <div class="wb-card case-list-card">
+          <div class="case-list" id="case-list"></div>
+        </div>
+
+        <div class="wb-card case-detail-card">
+          <div id="case-detail" aria-live="polite"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="view-elder" class="wb-view">
+      <div class="wb-lead-bar">
+        <h1 class="wb-view-title">长辈防骗卡</h1>
+        <p class="wb-view-desc">把防骗重点变成爷爷奶奶一听就懂的 3 句大白话，能慢速念出来，也能保存大字图片发到家族群。</p>
+      </div>
+
+      <div class="wb-grid-2">
+
+        <div class="wb-card">
+          <label class="wb-label wb-m-hide" for="elder-scene">选择防骗场景</label>
+          <select id="elder-scene" class="wb-select">
+            <option value="sync">同步刚才查的那条消息</option>
+            <option value="medicine">短视频假专家卖神药</option>
+            <option value="pension">养老金高息理财骗局</option>
+            <option value="grandson">假冒孙辈急事借钱电话</option>
+            <option value="egg">免费领鸡蛋扫码套信息</option>
+          </select>
+
+          <label class="wb-label wb-m-hide" for="elder-from" style="margin-top:12px;">海报落款</label>
+          <input id="elder-from" class="wb-input elder-from-input" type="text" value="长沙民政学子 · 提醒家人平安防骗" placeholder="落款署名">
+
+          <div id="elder-plain-box" class="annotated-box" style="margin-top:14px;"></div>
+
+          <div class="elder-controls" style="margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <select id="elder-rate" class="wb-select" aria-label="朗读语速" style="width:auto;">
+              <option value="0.82">慢速</option>
+              <option value="1.0">正常</option>
+            </select>
+            <button type="button" class="wb-btn wb-btn-primary" id="btn-speak-elder">放语音听</button>
+            <button type="button" class="wb-btn wb-btn-ghost" id="btn-stop-speak">停止</button>
+          </div>
+
+          <p id="speech-status" style="font-size:0.8125rem;color:var(--ink-muted);margin-top:8px;"></p>
+        </div>
+
+        <div class="wb-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h2 class="wb-sec-title" style="margin:0;">大字海报</h2>
+            <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-elder-card">保存图片</button>
+          </div>
+          <div class="canvas-box"><canvas id="elder-canvas" width="720" height="960"></canvas></div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="view-arena" class="wb-view">
+      <div class="wb-lead-bar">
+        <h1 class="wb-view-title">防骗小测试</h1>
+        <p class="wb-view-desc">每题有两条很像的通知或做法，点出【真正安全靠谱】的那一项，全部答完可领好网民电子证书。</p>
+      </div>
+
+      <div class="wb-card arena-sheet">
+        <div class="arena-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 id="arena-scene-title" class="wb-sec-title" style="margin:0;"></h2>
+          <span id="arena-hud" class="arena-hud-pill" style="font-family:var(--font-mono);font-size:0.875rem;color:var(--ink-muted);">第 1 / 5 题 · 得分 0</span>
+        </div>
+
+        <p id="arena-prompt" class="arena-prompt" style="font-size:1rem;margin-bottom:14px;color:var(--ink-secondary);"></p>
+        <div id="arena-cards" class="arena-grid"></div>
+        <div id="arena-feedback" class="verdict-box" style="margin-top:14px;" hidden></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="wb-btn wb-btn-primary" id="btn-arena-next" hidden>下一题</button>
+        </div>
+
+        <div id="arena-cert-area" style="margin-top:20px;" hidden>
+          <h2 class="wb-sec-title">已通关 · 生成证书</h2>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:480px;margin-bottom:16px;">
+            <input id="cert-name" class="wb-input" type="text" value="民院好网民" aria-label="证书姓名" style="flex:1;min-width:160px;">
+            <button type="button" class="wb-btn wb-btn-primary" id="btn-dl-cert">保存证书</button>
+            <button type="button" class="wb-btn wb-btn-secondary" id="btn-arena-restart">重测</button>
+          </div>
+          <div class="canvas-box"><canvas id="cert-canvas" width="960" height="620"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<aside class="defense-dock" id="defense-dock" aria-label="答辩演示导播条">
+  <span>上台答辩导播（按数字键 1-4 秒切画面）：</span>
+  <div class="defense-steps">
+    <button type="button" class="defense-step-btn" data-dstep="1">1. 查假助学金链接</button>
+    <button type="button" class="defense-step-btn" data-dstep="2">2. 翻开真实骗术案卷</button>
+    <button type="button" class="defense-step-btn" data-dstep="3">3. 放长辈慢速防骗语音</button>
+    <button type="button" class="defense-step-btn" data-dstep="4">4. 现场防骗小测试</button>
+  </div>
+  <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-close-defense" style="color:#fff;border-color:#52525b;">收起导播</button>
+</aside>
+
+<script src="data-bank.js?v=20261211c" defer></script>
+<script src="workbench-app.js?v=20261211c" defer></script>
+</body>
+</html>
