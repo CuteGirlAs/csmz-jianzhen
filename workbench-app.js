@@ -1434,7 +1434,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 22px ' + FONT;
-    ctx.fillText('鉴真台 · 校园骗术案卷', pad, 50);
+    ctx.fillText('智辨校园 · 校园骗术案卷', pad, 50);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#a1a1aa';
@@ -1573,7 +1573,7 @@
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#595959';
     ctx.font = '14px ' + FONT;
-    ctx.fillText(fitText(ctx, '长沙民政职业技术学院《鉴真台》· 案例均经脱敏处理，仅用于校园防骗教育', W - pad * 2), pad, H - 76);
+    ctx.fillText(fitText(ctx, '长沙民政职业技术学院《智辨校园》· 案例均经脱敏处理，仅用于校园防骗教育', W - pad * 2), pad, H - 76);
 
     ctx.fillStyle = '#8c8c8c';
     ctx.font = '14px ' + FONT;
@@ -1798,7 +1798,7 @@
 
     ctx.fillStyle = 'rgba(146,64,14,0.72)';
     ctx.font = '16px ' + FONT;
-    ctx.fillText('长沙民政职业技术学院 · 鉴真台', W / 2, fy + 50);
+    ctx.fillText('长沙民政职业技术学院 · 智辨校园', W / 2, fy + 50);
   }
 
   function setSpeechStatus(msg) {
@@ -2192,7 +2192,7 @@
 
     ctx.fillStyle = tier.orgColor;
     ctx.font = '700 26px ' + FONT;
-    ctx.fillText('长沙民政职业技术学院 · 鉴真台', W / 2, 96);
+    ctx.fillText('长沙民政职业技术学院 · 智辨校园', W / 2, 96);
 
     ctx.fillStyle = tier.titleColor;
     ctx.font = '700 58px ' + FONT;
@@ -2247,7 +2247,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '700 20px ' + FONT;
-    ctx.fillText('鉴真台', sx, sy - 16);
+    ctx.fillText('智辨校园', sx, sy - 16);
     ctx.font = '700 15px ' + FONT;
     ctx.fillText(tier.stampMid, sx, sy + 10);
     ctx.font = '11px ' + FONT;

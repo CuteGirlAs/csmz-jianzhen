@@ -1,4 +1,4 @@
-# 《鉴真台》CentOS 部署手册
+﻿# 《智辨校园》CentOS 部署手册
 
 > 目标：把 `D:\Antigravity\csmz-jianzhen` 整个目录放到一台 CentOS 服务器上跑起来，**包含本地截图 OCR**。
 > 全站零 npm 依赖，服务器不需要装 tesseract、不需要 GPU、不做任何图像计算。
@@ -70,7 +70,7 @@ curl -s http://127.0.0.1:3000/api/status
 ```ini
 # /etc/systemd/system/jianzhen.service
 [Unit]
-Description=JianZhen (鉴真台)
+Description=JianZhen (智辨校园)
 After=network.target
 
 [Service]
