@@ -931,7 +931,7 @@ async function handleVerify(req, res) {
   const usage = payload && typeof payload.usage === 'object' && payload.usage ? payload.usage : {};
   appendUsageLog({
     ts: new Date().toISOString(),
-    source: 'jianzhentai-server',
+    source: 'zhibian-server',
     model: LLM_MODEL,
     prompt_tokens: Number(usage.prompt_tokens) || 0,
     completion_tokens: Number(usage.completion_tokens) || 0,

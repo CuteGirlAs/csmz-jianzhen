@@ -46,8 +46,8 @@
 
 ### 1. 开箱即用（纯本地引擎，无需任何 API Key）
 ```bash
-git clone https://github.com/CuteGirlAs/csmz-jianzhen.git
-cd csmz-jianzhen
+git clone <仓库地址> zhibian-campus
+cd zhibian-campus
 node server.mjs
 ```
 浏览器打开 `http://localhost:3000` 即可完整体验全部功能。
@@ -70,8 +70,8 @@ LLM_MODEL=你的模型名称
 ## 目录结构
 
 ```text
-csmz-jianzhen/
-├── index.html             # 首屏直检主入口（v2.0，打开即可粘贴文字或上传截图）
+zhibian-campus/
+├── index.html             # 首屏直检主入口（v2.3，打开即可粘贴文字或上传截图）
 ├── workbench.html         # 智辨校园统一工作台（与首页同源，兼容所有历史锚点）
 ├── workbench.css          # 样式系统（纸白低噪 + 移动端/桌面端自适应）
 ├── workbench-app.js       # 前端规则引擎、截图自动裁边 OCR、三问解读、提醒图与复核闭环

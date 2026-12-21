@@ -1,6 +1,6 @@
 ﻿# 《智辨校园》CentOS 部署手册
 
-> 目标：把 `D:\Antigravity\csmz-jianzhen` 整个目录放到一台 CentOS 服务器上跑起来，**包含本地截图 OCR**。
+> 目标：把 `zhibian-campus` 整个目录放到一台 CentOS 服务器上跑起来，**包含本地截图 OCR**。
 > 全站零 npm 依赖，服务器不需要装 tesseract、不需要 GPU、不做任何图像计算。
 
 ---
@@ -8,7 +8,7 @@
 ## 一、要传哪些文件（一个都不能少）
 
 ```
-csmz-jianzhen/
+zhibian-campus/
 ├── index.html
 ├── workbench.html
 ├── workbench.css
@@ -45,7 +45,7 @@ curl -fsSL https://rpm.nodesource.com/setup_20.x | bash -
 dnf install -y nodejs        # CentOS 7 用 yum，但 7 已 EOL，建议 CentOS Stream 8/9
 
 # 目录
-mkdir -p /opt/jianzhen && cd /opt/jianzhen
+mkdir -p /opt/zhibian && cd /opt/zhibian
 # 上传上面「一」里的文件
 
 # .env（密钥只在服务端，下发不到前端）
@@ -68,14 +68,14 @@ curl -s http://127.0.0.1:3000/api/status
 ### systemd（别用 `node server.mjs &`）
 
 ```ini
-# /etc/systemd/system/jianzhen.service
+# /etc/systemd/system/zhibian.service
 [Unit]
-Description=JianZhen (智辨校园)
+Description=ZhiBian Campus (智辨校园)
 After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/jianzhen
+WorkingDirectory=/opt/zhibian
 ExecStart=/usr/bin/node server.mjs
 Restart=always
 RestartSec=3
@@ -87,8 +87,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-systemctl daemon-reload && systemctl enable --now jianzhen
-systemctl status jianzhen
+systemctl daemon-reload && systemctl enable --now zhibian
+systemctl status zhibian
 ```
 
 ---
@@ -99,7 +99,7 @@ systemctl status jianzhen
 server {
     listen 80;
     server_name your.domain.or.ip;
-    # 如果放在子路径（如 /jianzhen/），务必把前端里的 vendor 相对路径与这里的 location 对齐
+    # 如果放在子路径（如 /zhibian/），务必把前端里的 vendor 相对路径与这里的 location 对齐
 
     # ① .wasm 必须声明 MIME —— 老版本 nginx 的 mime.types 里没有
     types {
@@ -167,5 +167,5 @@ curl -s http://127.0.0.1:3000/api/status
 | `Failed to execute 'compile' ... application/wasm` | nginx 未声明 wasm 类型 | 加第一节的 `types { application/wasm wasm; }` |
 | OCR 一直卡在「正在加载中文字库…」 | 字库文件 404 或被反代改写了 content-type | `curl -I` 核对返回 200 + `application/gzip` |
 | 页面字体变成了系统默认字体 | `vendor/fonts/` 没传，或 `fonts.css` 404 | `curl -I http://127.0.0.1:3000/vendor/fonts/fonts.css` 应为 200；并确认 `expires 30d` |
-| 页面能开但 AI 分析一直本地模式 | `.env` 里密钥没填或服务器无外网 | 看 `journalctl -u jianzhen -n 50` |
+| 页面能开但 AI 分析一直本地模式 | `.env` 里密钥没填或服务器无外网 | 看 `journalctl -u zhibian -n 50` |
 | 访问慢 | 首次要下 9MB OCR 资源 | 确认 `/vendor/ocr/` 的 `expires 30d` 生效，第二次访问应为缓存命中 |

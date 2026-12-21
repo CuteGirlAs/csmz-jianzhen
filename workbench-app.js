@@ -1487,7 +1487,7 @@
     return arr.slice(0, Math.min(count, arr.length));
   }
 
-  var CASES_POOL = CASES.concat(Array.isArray(window.JIANZHEN_EXTRA_CASES) ? window.JIANZHEN_EXTRA_CASES : []);
+  var CASES_POOL = CASES.concat(Array.isArray(window.ZHIBIAN_EXTRA_CASES) ? window.ZHIBIAN_EXTRA_CASES : []);
   CASES_POOL.forEach(function (c) {
     if (!Array.isArray(c.sceneTags) || !c.sceneTags.length) c.sceneTags = ['其他高发'];
   });
@@ -2104,7 +2104,7 @@
     ctx.lineTo(W - 52, footTop);
     ctx.stroke();
 
-    var hasQr = !!(window.JianZhenQR && typeof window.JianZhenQR.draw === 'function');
+    var hasQr = !!(window.ZhiBianQR && typeof window.ZhiBianQR.draw === 'function');
     var qrSize = 132;
     var qrX = W - 54 - qrSize;
     var qrY = footTop + 18;
@@ -2144,7 +2144,7 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      window.JianZhenQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
+      window.ZhiBianQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#7c2d12';
@@ -2302,7 +2302,7 @@
     }
   ];
 
-  var ARENA_POOL = ARENA_QUESTIONS.concat(Array.isArray(window.JIANZHEN_EXTRA_ARENA) ? window.JIANZHEN_EXTRA_ARENA : []);
+  var ARENA_POOL = ARENA_QUESTIONS.concat(Array.isArray(window.ZHIBIAN_EXTRA_ARENA) ? window.ZHIBIAN_EXTRA_ARENA : []);
   ARENA_QUESTIONS = pickRandom(ARENA_POOL, 5);
 
   function applyArenaAnswer(choice, silent) {
@@ -3097,7 +3097,7 @@
     ctx.fillText('学校官网：www.csmzxy.edu.cn   ·   反诈专线：96110   ·   紧急报警：110', 64, boxY + 80);
 
     var footY = 752;
-    var hasQr = !!(window.JianZhenQR && typeof window.JianZhenQR.draw === 'function');
+    var hasQr = !!(window.ZhiBianQR && typeof window.ZhiBianQR.draw === 'function');
     var qrSize = 136;
     var qrX = W - 48 - qrSize;
     var qrY = footY + 6;
@@ -3118,7 +3118,7 @@
 
     ctx.fillStyle = '#8b929e';
     ctx.font = '14px ' + FONT;
-    ctx.fillText('生成时间：' + dateCn() + ' · 智辨校园 v2.0', 48, footY + 140);
+    ctx.fillText('生成时间：' + dateCn() + ' · 智辨校园 v2.3', 48, footY + 140);
 
     if (hasQr) {
       ctx.fillStyle = '#ffffff';
@@ -3128,7 +3128,7 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      window.JianZhenQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
+      window.ZhiBianQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#374151';

@@ -368,5 +368,5 @@
     ctx.restore();
   }
 
-  root.JianZhenQR = { encode: encode, draw: draw };
+  root.ZhiBianQR = { encode: encode, draw: draw };
 })(typeof window !== 'undefined' ? window : globalThis);

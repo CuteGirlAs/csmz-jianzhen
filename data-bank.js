@@ -1,5 +1,5 @@
 /* Auto-generated local anti-fraud bank: 14 extra cases (+6 built-in = 20) & 45 extra quiz questions (+5 built-in = 50) */
-window.JIANZHEN_EXTRA_CASES = [
+window.ZHIBIAN_EXTRA_CASES = [
   {
     "id": "A-07",
     "title": "百万保障到期扣费",
@@ -589,7 +589,7 @@ window.JIANZHEN_EXTRA_CASES = [
     "rule": "客服要你开屏幕共享的，立刻挂"
   }
 ];
-window.JIANZHEN_EXTRA_ARENA = [
+window.ZHIBIAN_EXTRA_ARENA = [
   {
     "scene": "助学金到账",
     "prompt": "收到助学金领取链接怎么办？",
