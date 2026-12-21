@@ -3991,3 +3991,323 @@ body.v2-clean {
     text-align: center;
   }
 }
+
+/* ==========================================================================
+   V2.2 Archive Gallery + Focused Reader & Mobile Ultra-Tight Polish
+   ========================================================================== */
+
+.archive-top-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.archive-top-row .wb-view-title {
+  margin: 0;
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.archive-sub {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.case-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.case-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: var(--ink-primary);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+}
+
+.case-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 8px 24px -16px rgba(17, 17, 17, 0.18);
+  transform: translateY(-2px);
+}
+
+.case-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.case-card-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.case-card-no {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.case-card-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.case-card-rule {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.case-card-foot {
+  margin-top: auto;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid #f4f4f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.case-card-go {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.archive-foot-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.archive-reader {
+  max-width: 720px;
+  margin: 0 auto;
+  animation: wb-view-in 0.18s var(--ease-out);
+}
+
+.reader-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.reader-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reader-pos {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  min-width: 44px;
+  text-align: center;
+}
+
+.reader-card {
+  padding: 22px 24px;
+  border-radius: 16px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+}
+
+@media (max-width: 920px) {
+  .case-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .clean-header-inner {
+    height: 48px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .clean-header .wb-brand {
+    font-size: 0.88rem;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .clean-nav {
+    gap: 2px;
+  }
+  .clean-nav .wb-nav-item {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .clean-main {
+    padding: 14px 12px 28px;
+  }
+
+  .zen-hero {
+    margin-top: 16px;
+  }
+  .zen-title {
+    font-size: 1.38rem;
+    margin-bottom: 14px;
+  }
+  .zen-composer {
+    padding: 12px 12px 10px;
+    border-radius: 14px;
+  }
+  .zen-textarea {
+    min-height: 92px;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .zen-toolbar {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .zen-tools-left {
+    width: auto;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  .zen-tools-left .zen-tool-btn {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 9px;
+    font-size: 0.78rem;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .zen-tools-left .zen-tool-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .zen-submit-btn {
+    width: auto;
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .zen-safety {
+    margin-top: 10px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .zen-chips-row {
+    margin-top: 12px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .zen-chips-row::-webkit-scrollbar {
+    display: none;
+  }
+  .zen-chips-row .sample-chips {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .zen-chips-row .sample-chip {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .archive-top-row .wb-view-title {
+    font-size: 1.25rem;
+  }
+  .archive-sub {
+    font-size: 0.78rem;
+  }
+  .scene-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+  .scene-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .scene-chip {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .case-gallery {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .case-card {
+    padding: 13px 14px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+  .case-card-title {
+    font-size: 0.92rem;
+  }
+  .case-card-rule {
+    -webkit-line-clamp: 1;
+    font-size: 0.78rem;
+  }
+  .case-card-foot {
+    padding-top: 6px;
+  }
+  .reader-card {
+    padding: 16px 14px;
+    border-radius: 14px;
+  }
+  .clean-footer {
+    padding: 12px 12px 18px;
+  }
+  .clean-footer-inner {
+    font-size: 0.74rem;
+    gap: 6px;
+  }
+}

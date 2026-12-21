@@ -7,7 +7,7 @@
 <meta name="description" content="粘贴可疑消息或上传截图，快速识别校园涉网风险。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="workbench.css?v=20261221c">
+<link rel="stylesheet" href="workbench.css?v=20261221d">
 </head>
 <body class="v2-clean">
 
@@ -189,28 +189,37 @@
 
   </section>
 
-  <!-- ===================== 2. 真实案例库 ===================== -->
+  <!-- ===================== 2. 真实案例库（精选卡片墙 → 专注阅读页） ===================== -->
   <section id="view-archive" class="wb-view clean-wide" hidden>
-    <div class="wb-lead-bar archive-lead">
-      <h1 class="wb-view-title">真实案例库</h1>
-      <div class="archive-lead-actions">
-        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">随机 6 份</button>
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-archive-report-clue">上报线索</button>
+    <div id="archive-list-stage">
+      <div class="archive-top-row">
+        <div>
+          <h1 class="wb-view-title">真实案例库</h1>
+          <p class="archive-sub" id="case-list-count">精选 6 份校园高发骗术，点卡片看拆解</p>
+        </div>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-archive-report-clue">上报线索</button>
+      </div>
+
+      <div class="scene-filter-bar" id="case-scene-tabs" role="tablist" aria-label="场景筛选"></div>
+
+      <div class="case-gallery" id="case-list"></div>
+
+      <div class="archive-foot-actions" id="archive-foot-actions">
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-expand-cases">展开全部 20 份</button>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-shuffle-cases">换一批精选</button>
       </div>
     </div>
 
-    <div class="scene-filter-bar" id="case-scene-tabs" role="tablist" aria-label="场景筛选"></div>
-    <div id="campus-stats-bar" class="campus-stats-bar" hidden aria-live="polite"></div>
-
-    <div class="wb-grid-2">
-      <div class="wb-card case-list-card">
-        <div class="case-list-head">
-          <span id="case-list-count" class="case-list-count">20 份案例</span>
+    <div id="archive-detail-stage" class="archive-reader" hidden>
+      <div class="reader-topbar">
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-archive-back">← 返回列表</button>
+        <div class="reader-pager">
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-prev">上一份</button>
+          <span class="reader-pos" id="reader-pos">1 / 6</span>
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-next">下一份</button>
         </div>
-        <div class="case-list" id="case-list"></div>
       </div>
-
-      <div class="wb-card case-detail-card">
+      <div class="wb-card reader-card">
         <div id="case-detail" aria-live="polite"></div>
       </div>
     </div>
@@ -366,7 +375,7 @@
 <!-- 全站极简单行页脚 -->
 <footer class="clean-footer">
   <div class="clean-footer-inner">
-    <span>长沙民政职业技术学院 · 智辨校园 v2.1</span>
+    <span>长沙民政职业技术学院 · 智辨校园 v2.2</span>
     <span class="clean-footer-links">
       <button type="button" class="clean-foot-link" id="btn-enter-arena" data-view-jump="arena">防骗挑战</button>
       <span aria-hidden="true">·</span>
@@ -472,8 +481,8 @@
   </div>
 </div>
 
-<script src="qr-lite.js?v=20261221c" defer></script>
-<script src="data-bank.js?v=20261221c" defer></script>
-<script src="workbench-app.js?v=20261221c" defer></script>
+<script src="qr-lite.js?v=20261221d" defer></script>
+<script src="data-bank.js?v=20261221d" defer></script>
+<script src="workbench-app.js?v=20261221d" defer></script>
 </body>
 </html>

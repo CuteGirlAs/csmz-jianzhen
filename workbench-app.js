@@ -243,6 +243,8 @@
     lastText: '',
     replyMode: 'specific',
     caseScene: '全部',
+    caseViewMode: 'grid',
+    caseExpanded: false,
     caseIdx: 0,
     elderLines: [],
     elderSceneTitle: '',
@@ -1492,7 +1494,7 @@
   CASES_POOL.forEach(function (c) {
     if (!Array.isArray(c.sceneTags) || !c.sceneTags.length) c.sceneTags = ['其他高发'];
   });
-  CASES = CASES_POOL.slice();
+  CASES = CASES_POOL.slice(0, 6);
 
   function getCasesForScene(scene) {
     if (!scene || scene === '全部') return CASES_POOL.slice();
@@ -1512,27 +1514,60 @@
     }).join('');
   }
 
+  function computeDisplayedCases() {
+    var pool = getCasesForScene(state.caseScene);
+    if (state.caseScene !== '全部' || state.caseExpanded || pool.length <= 6) {
+      return pool;
+    }
+    return pool.slice(0, 6);
+  }
+
   function filterCasesByScene(scene) {
     state.caseScene = SCENE_TAGS.indexOf(scene) !== -1 ? scene : '全部';
-    CASES = getCasesForScene(state.caseScene);
+    state.caseViewMode = 'grid';
+    state.caseExpanded = false;
+    CASES = computeDisplayedCases();
     state.caseIdx = 0;
+    renderArchive();
+  }
+
+  function openArchiveDetail(index) {
+    state.caseIdx = (isNaN(index) || index < 0 || index >= CASES.length) ? 0 : index;
+    state.caseViewMode = 'detail';
+    renderArchive();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  function backToArchiveList() {
+    state.caseViewMode = 'grid';
     renderArchive();
   }
 
   function openCaseById(caseId) {
     state.caseScene = '全部';
+    state.caseExpanded = true;
     CASES = CASES_POOL.slice();
     var idx = -1;
     for (var i = 0; i < CASES.length; i++) {
       if (CASES[i].id === caseId) { idx = i; break; }
     }
     state.caseIdx = idx >= 0 ? idx : 0;
+    state.caseViewMode = 'detail';
     renderArchive();
   }
 
   function refreshCasesBatch() {
     var pool = getCasesForScene(state.caseScene);
+    state.caseExpanded = false;
+    state.caseViewMode = 'grid';
     CASES = pickRandom(pool, Math.min(6, pool.length));
+    state.caseIdx = 0;
+    renderArchive();
+  }
+
+  function toggleExpandCases() {
+    state.caseExpanded = !state.caseExpanded;
+    CASES = computeDisplayedCases();
     state.caseIdx = 0;
     renderArchive();
   }
@@ -1565,23 +1600,48 @@
 
   function renderCaseList() {
     renderSceneFilterTabs();
+    var fullPool = getCasesForScene(state.caseScene);
     var cntEl = $('#case-list-count');
     if (cntEl) {
-      cntEl.textContent = (state.caseScene === '全部' ? '全部校园场景' : state.caseScene) + ' · 显示 ' + CASES.length + ' 份案例';
+      if (state.caseScene === '全部' && !state.caseExpanded && fullPool.length > 6) {
+        cntEl.textContent = '精选 6 份高发骗术（共 ' + fullPool.length + ' 份），点卡片看拆解';
+      } else {
+        cntEl.textContent = (state.caseScene === '全部' ? '全部校园场景' : state.caseScene) + ' · 共 ' + CASES.length + ' 份，点卡片看拆解';
+      }
     }
+
+    var expandBtn = $('#btn-expand-cases');
+    var shufBtn = $('#btn-shuffle-cases');
+    var footAct = $('#archive-foot-actions');
+    if (footAct) {
+      var showFoot = state.caseScene === '全部' && fullPool.length > 6;
+      show(footAct, showFoot);
+      if (expandBtn) {
+        expandBtn.textContent = state.caseExpanded ? '收起为精选 6 份' : ('展开全部 ' + fullPool.length + ' 份');
+      }
+      if (shufBtn) show(shufBtn, !state.caseExpanded);
+    }
+
     var box = $('#case-list');
     if (!box) return;
     box.innerHTML = CASES.map(function (c, i) {
-      var on = i === state.caseIdx;
       var flag = caseLevelFlag(c.level);
-      var scenePill = (c.sceneTags && c.sceneTags[0]) ? '<span class="case-scene-pill">' + escapeHtml(c.sceneTags[0]) + '</span>' : '';
-      return '<button type="button" class="case-item' + (on ? ' is-active' : '') + '" data-case="' + i + '"' +
-        (on ? ' aria-current="true"' : '') + '>' +
-        '<span class="case-no">' + c.id + '</span>' +
-        '<span class="case-t">' + escapeHtml(c.title) + '</span>' +
-        '<span class="case-meta"><span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
-        scenePill + escapeHtml(c.channel) + '</span>' +
-        '</button>';
+      var sceneLabel = (c.sceneTags && c.sceneTags[0]) ? c.sceneTags[0] : '高发案例';
+      return '<button type="button" class="case-card" data-case="' + i + '">' +
+        '<div class="case-card-top">' +
+          '<span class="case-card-tags">' +
+            '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
+            '<span class="case-scene-pill">' + escapeHtml(sceneLabel) + '</span>' +
+          '</span>' +
+          '<span class="case-card-no">' + escapeHtml(c.id) + '</span>' +
+        '</div>' +
+        '<h3 class="case-card-title">' + escapeHtml(c.title) + '</h3>' +
+        '<p class="case-card-rule">' + escapeHtml(c.rule || '') + '</p>' +
+        '<div class="case-card-foot">' +
+          '<span>' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
+          '<span class="case-card-go">看拆解 →</span>' +
+        '</div>' +
+      '</button>';
     }).join('');
   }
 
@@ -1589,6 +1649,13 @@
     state.caseIdx = (isNaN(index) || index < 0 || index >= CASES.length) ? 0 : index;
     var c = CASES[state.caseIdx];
     var detail = $('#case-detail');
+    var posEl = $('#reader-pos');
+    if (posEl) posEl.textContent = (state.caseIdx + 1) + ' / ' + CASES.length;
+    var prevBtn = $('#btn-case-prev');
+    var nextBtn = $('#btn-case-next');
+    if (prevBtn) prevBtn.disabled = CASES.length <= 1;
+    if (nextBtn) nextBtn.disabled = CASES.length <= 1;
+
     if (!c) {
       if (detail) detail.innerHTML = '<p style="color:var(--ink-muted);">该场景下暂无案例。</p>';
       return;
@@ -1598,15 +1665,19 @@
       var sceneBadges = (c.sceneTags || []).map(function (t) {
         return '<span class="case-scene-pill">' + escapeHtml(t) + '</span>';
       }).join(' ');
+      var flag = caseLevelFlag(c.level);
       detail.innerHTML =
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+          '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
+          sceneBadges +
+          '<span class="case-scene-pill">' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
+        '</div>' +
         '<div class="case-head">' +
-          '<span class="case-head-no">' + c.id + '</span>' +
           '<h3>' + escapeHtml(c.title) + '</h3>' +
         '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' + sceneBadges + '<span class="case-scene-pill">常见渠道：' + escapeHtml(c.channel || '群聊/短信') + '</span></div>' +
-        '<h2 class="wb-sec-title" style="margin-top:14px;">骗子原话（点击高亮看破绽）</h2>' +
+        '<h2 class="wb-sec-title" style="margin-top:16px;">骗子原话（点高亮看破绽）</h2>' +
         '<div class="annotated-box">' + buildCaseQuote(c) + '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:16px;">关键破绽拆解</h2>' +
+        '<h2 class="wb-sec-title" style="margin-top:16px;">关键破绽</h2>' +
         '<div class="point-list">' +
           c.beats.map(function (b, k) {
             var bf = caseLevelFlag(b.level);
@@ -1619,8 +1690,8 @@
         '</div>' +
         '<h2 class="wb-sec-title" style="margin-top:16px;">记住这一句</h2>' +
         '<div class="reply-box">' + escapeHtml(c.rule) + '</div>' +
-        '<div class="wb-actions-row" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">' +
-          '<button type="button" class="wb-btn wb-btn-primary" id="btn-case-verify">丢进检测台体验</button>' +
+        '<div class="wb-actions-row" style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">' +
+          '<button type="button" class="wb-btn wb-btn-primary" id="btn-case-verify">丢进检测台试试</button>' +
           '<button type="button" class="wb-btn wb-btn-secondary" id="btn-case-reply">复制提醒发群</button>' +
         '</div>';
     }
@@ -1832,6 +1903,11 @@
   }
 
   function renderArchive() {
+    var listStage = $('#archive-list-stage');
+    var detailStage = $('#archive-detail-stage');
+    var isDetail = state.caseViewMode === 'detail';
+    show(listStage, !isDetail);
+    show(detailStage, isDetail);
     renderCaseList();
     renderCase(state.caseIdx, true);
   }
@@ -3228,11 +3304,32 @@
     var list = $('#case-list');
     if (list) {
       list.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('.case-item[data-case]') : null;
+        var btn = e.target.closest ? e.target.closest('[data-case]') : null;
         if (!btn) return;
-        renderCase(parseInt(btn.getAttribute('data-case'), 10), false);
+        openArchiveDetail(parseInt(btn.getAttribute('data-case'), 10));
       });
     }
+
+    var backBtn = $('#btn-archive-back');
+    if (backBtn) backBtn.addEventListener('click', backToArchiveList);
+
+    var prevBtn = $('#btn-case-prev');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        if (!CASES.length) return;
+        openArchiveDetail((state.caseIdx - 1 + CASES.length) % CASES.length);
+      });
+    }
+    var nextBtn = $('#btn-case-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (!CASES.length) return;
+        openArchiveDetail((state.caseIdx + 1) % CASES.length);
+      });
+    }
+
+    var expBtn = $('#btn-expand-cases');
+    if (expBtn) expBtn.addEventListener('click', toggleExpandCases);
 
     var detail = $('#case-detail');
     if (detail) {
@@ -3275,7 +3372,7 @@
     if (shuf) {
       shuf.addEventListener('click', function () {
         if (typeof refreshCasesBatch === 'function') refreshCasesBatch();
-        toast('已换一批案例（共 ' + CASES_POOL.length + ' 份随机抽取）');
+        toast('已换一批精选案例');
       });
     }
   }
