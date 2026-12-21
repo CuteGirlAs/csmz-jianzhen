@@ -143,7 +143,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 const UPSTREAM_TIMEOUT_MS = 25000;
 const PROMPT_MAX_TOKENS = 750;
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const APP_UPDATED_AT = '2026-12-21';
 
 /* ------------------------------------------------------------------ *

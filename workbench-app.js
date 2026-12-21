@@ -943,6 +943,9 @@
 
     var contentWrap = $('#verdict-content');
     show(contentWrap, true);
+    var verifySec = $('#view-verify');
+    if (verifySec) verifySec.classList.add('has-result');
+    syncClearBtn();
 
     var banner = $('#privacy-banner');
     if (banner) {
@@ -1016,15 +1019,26 @@
     show($('#ocr-feedback-panel'), false);
   }
 
+  function syncClearBtn() {
+    var input = $('#verify-input');
+    var clearBtn = $('#btn-clear-input');
+    if (!clearBtn) return;
+    var hasVal = !!(input && input.value.trim()) || !!state.lastResult || !!state.ocrImageUrl;
+    show(clearBtn, hasVal);
+  }
+
   function resetVerifyView() {
     show($('#verdict-content'), false);
     show($('#verify-skeleton'), false);
     show($('#privacy-banner'), false);
     show($('#rag-wrap'), false);
+    var verifySec = $('#view-verify');
+    if (verifySec) verifySec.classList.remove('has-result');
     clearOcrVisuals();
     resetFeedbackUi();
     state.lastResult = null;
     state.lastText = '';
+    syncClearBtn();
   }
 
   function normalizeApiResult(raw) {
@@ -3109,6 +3123,7 @@
 
     var input = $('#verify-input');
     if (input) {
+      input.addEventListener('input', syncClearBtn);
       input.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
           e.preventDefault();
