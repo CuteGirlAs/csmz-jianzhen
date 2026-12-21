@@ -2558,15 +2558,12 @@
      ========================================================================= */
 
   function bindNav() {
-    var sidebar = $('.wb-sidebar');
-    if (sidebar) {
-      sidebar.addEventListener('click', function (e) {
-        var btn = e.target.closest ? e.target.closest('.wb-nav-item[data-view]') : null;
-        if (!btn) return;
-        e.preventDefault();
-        switchView(btn.getAttribute('data-view'));
-      });
-    }
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.wb-nav-item[data-view]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      switchView(btn.getAttribute('data-view'));
+    });
   }
 
   /* =========================================================================
