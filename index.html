@@ -3,2158 +3,659 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>智辨校园 · 拿不准的群消息，贴进来查真假</title>
-<meta name="description" content="长沙民政师生专属工具：群消息防骗查谣、真实骗术案卷复盘、长辈防骗语音卡。打开就能用，无需申请密钥。">
+<title>智辨校园 · 长沙民政高校涉网消息核验与反诈助手</title>
+<meta name="description" content="粘贴可疑群消息或上传聊天截图，快速识别校园诈骗风险特征，提供可执行核实步骤、真实校本案例与班级群防骗提醒。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<!-- 字体自托管：内网/无外网服务器也能正常显示（原来从 Google Fonts 拉，校外环境会渲染阻塞）-->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="preload" href="vendor/fonts/manrope-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-/* ============ 色板与基础 ============ */
-:root{
-  --ink:#111111;
-  --paper:#ffffff;
-  --wash:#f4f4f4;
-  --line:#e3e6e2;
-  --blue:#1a4be0;
-  --blue-deep:#1640c2;
-  --muted:#525850;
-  --muted-2:#595959;
-  --red:#c0271b;
-  --red-bg:#fdeeec;
-  --amber:#8a5a00;
-  --amber-bg:#fdf4e4;
-  --green:#1c6b3f;
-  --green-bg:#ebf5ef;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-*,*::before,*::after{ box-sizing:border-box; }
-
-html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
-
-body{
-  margin:0;
-  background:var(--paper);
-  color:var(--ink);
-  font-family:"Manrope","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
-  font-size:16px;
-  line-height:1.65;
-  -webkit-font-smoothing:antialiased;
-  text-rendering:optimizeLegibility;
-}
-
-h1,h2,h3,h4,p,ul,ol,figure{ margin:0; }
-ul,ol{ padding:0; list-style:none; }
-a{ color:inherit; }
-img,svg{ display:block; }
-
-::selection{ background:#1a4be0; color:#fff; }
-
-:focus-visible{
-  outline:2px solid var(--blue);
-  outline-offset:2px;
-  border-radius:4px;
-}
-
-/* ============ 布局骨架 ============ */
-.wrap{
-  width:100%;
-  max-width:1200px;
-  margin:0 auto;
-  padding:0;
-}
-
-.grid{
-  display:grid;
-  grid-template-columns:repeat(12, minmax(0,1fr));
-  gap:24px;
-  align-items:start;
-}
-
-.span-4{ grid-column:span 4 / span 4; }
-.span-5{ grid-column:span 5 / span 5; }
-.span-6{ grid-column:span 6 / span 6; }
-.span-8{ grid-column:span 8 / span 8; }
-.span-9{ grid-column:span 9 / span 9; }
-.start-7{ grid-column-start:7; }
-
-.muted{ color:var(--muted); font-weight:500; }
-
-/* ============ 顶部导航 ============ */
-header.nav{
-  position:sticky;
-  top:0;
-  z-index:100;
-  background:#ffffff;
-  border-bottom:1px solid var(--line);
-}
-
-.skip-link{
-  position:absolute;
-  width:1px;
-  height:1px;
-  overflow:hidden;
-  clip-path:inset(50%);
-  white-space:nowrap;
-  top:0;
-  z-index:999;
-}
-
-.skip-link:focus{
-  width:auto;
-  height:auto;
-  overflow:visible;
-  clip-path:none;
-  position:fixed;
-  left:16px;
-  top:12px;
-  padding:8px 14px;
-  background:#fff;
-  border:1px solid var(--ink);
-  border-radius:6px;
-  font-size:14px;
-  font-weight:600;
-  text-decoration:none;
-}
-
-.nav__bar{
-  display:flex;
-  align-items:center;
-  gap:28px;
-  height:64px;
-}
-
-.nav__logo{
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
-  flex:none;
-  font-size:17px;
-  font-weight:800;
-  letter-spacing:.02em;
-  color:var(--ink);
-  text-decoration:none;
-  transition:transform 150ms var(--ease-out);
-}
-
-.nav__logo svg{
-  width:20px;
-  height:20px;
-  flex:none;
-  color:var(--blue);
-}
-
-.nav__list{
-  display:flex;
-  align-items:center;
-  gap:2px;
-  min-width:0;
-}
-
-header.nav .nav__item{ position:relative; }
-
-.nav__link{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  height:36px;
-  padding:0 12px;
-  border-radius:6px;
-  font-size:14px;
-  font-weight:600;
-  color:var(--ink);
-  text-decoration:none;
-  white-space:nowrap;
-  transition:transform 150ms var(--ease-out), background-color 150ms ease;
-}
-
-.nav__caret{
-  width:11px;
-  height:11px;
-  flex:none;
-  transition:transform 180ms var(--ease-out);
-}
-
-.nav__item--has-menu:hover .nav__caret,
-.nav__item--has-menu.is-open .nav__caret{
-  transform:rotate(180deg);
-}
-
-/* —— 下拉菜单：修复移开即消失 —— */
-header.nav .nav__menu{
-  position:absolute;
-  top:calc(100% + 8px);
-  left:0;
-  right:auto;
-  width:520px;
-  max-width:calc(100vw - 48px);
-  padding:8px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:12px;
-  box-shadow:0 16px 40px -18px rgba(17,17,17,.28), 0 2px 8px -4px rgba(17,17,17,.10);
-  z-index:200;
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
-  transform:translateY(4px) scale(0.98);
-  transform-origin:top left;
-  transition:
-    opacity 150ms var(--ease-out) 130ms,
-    transform 150ms var(--ease-out) 130ms,
-    visibility 0s linear 280ms;
-}
-
-/* 透明桥接：填平触发词与菜单之间的缝隙 */
-header.nav .nav__menu::before{
-  content:"";
-  position:absolute;
-  left:-24px;
-  right:-24px;
-  top:-22px;
-  height:24px;
-  background:transparent;
-}
-
-header.nav .nav__item:hover .nav__menu,
-header.nav .nav__item:focus-within .nav__menu,
-header.nav .nav__item.is-open .nav__menu{
-  opacity:1;
-  visibility:visible;
-  pointer-events:auto;
-  transform:translateY(0) scale(1);
-  transition:
-    opacity 180ms var(--ease-out) 0s,
-    transform 180ms var(--ease-out) 0s,
-    visibility 0s linear 0s;
-}
-
-.nav__menu-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:2px;
-}
-
-.nav__menu-item{
-  display:block;
-  padding:10px 12px;
-  border-radius:8px;
-  text-decoration:none;
-  color:var(--ink);
-  transition:transform 150ms var(--ease-out), background-color 150ms ease;
-}
-
-.nav__menu-t{
-  display:block;
-  font-size:14px;
-  font-weight:700;
-  line-height:1.35;
-  color:var(--ink);
-}
-
-.nav__menu-d{
-  display:block;
-  margin-top:3px;
-  font-size:12px;
-  line-height:1.45;
-  color:var(--muted);
-}
-
-.nav__menu-foot{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin-top:6px;
-  padding:11px 12px;
-  border-top:1px solid var(--line);
-  border-radius:0 0 8px 8px;
-  font-size:13px;
-  font-weight:700;
-  color:var(--blue);
-  text-decoration:none;
-  transition:transform 150ms var(--ease-out), background-color 150ms ease;
-}
-
-.nav__actions{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-left:auto;
-  flex:none;
-}
-
-.nav__toggle{
-  display:none;
-  margin-left:auto;
-  align-items:center;
-  justify-content:center;
-  width:38px;
-  height:38px;
-  padding:0;
-  border:1px solid var(--line);
-  border-radius:8px;
-  background:#fff;
-  color:var(--ink);
-  cursor:pointer;
-  transition:transform 150ms var(--ease-out), background-color 150ms ease;
-}
-
-/* ============ 按钮 ============ */
-.btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  height:44px;
-  padding:0 20px;
-  border:1px solid transparent;
-  border-radius:8px;
-  font-family:inherit;
-  font-size:15px;
-  font-weight:700;
-  line-height:1;
-  text-decoration:none;
-  white-space:nowrap;
-  cursor:pointer;
-  transition:transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.btn--primary{
-  background:var(--blue);
-  color:#ffffff;
-}
-
-.btn--ghost{
-  background:#ffffff;
-  color:var(--ink);
-  border-color:#c9cec9;
-}
-
-.btn--xl{
-  padding:0 26px;
-  font-size:16px;
-  border-radius:8px;
-  width:auto;
-}
-
-.m-arrow{
-  width:16px;
-  height:16px;
-  flex:none;
-  transition:transform 200ms var(--ease-out);
-}
-
-.link{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  font-size:14px;
-  font-weight:700;
-  color:var(--blue);
-  text-decoration:none;
-  border-bottom:1px solid rgba(26,75,224,.35);
-  padding-bottom:1px;
-  transition:transform 150ms var(--ease-out), border-color 150ms ease;
-}
-
-/* —— 按压反馈（统一） —— */
-.btn:active,
-.nav__link:active,
-.nav__logo:active,
-.nav__menu-item:active,
-.nav__menu-foot:active,
-.nav__toggle:active,
-.link:active,
-.app__item:active{
-  transform:scale(0.97);
-}
-
-/* —— hover 位移仅在精细指针设备生效 —— */
-@media (hover:hover) and (pointer:fine){
-  .nav__link:hover{ background:var(--wash); }
-  .nav__menu-item:hover{ background:var(--wash); }
-  .nav__menu-foot:hover{ background:var(--wash); }
-  .btn--primary:hover{ background:var(--blue-deep); }
-  .btn--ghost:hover{ border-color:var(--ink); }
-  .btn:hover .m-arrow{ transform:translateX(3px); }
-  .link:hover .m-arrow{ transform:translateX(3px); }
-  .link:hover{ border-bottom-color:var(--blue); }
-}
-
-/* ============ 通用版块 ============ */
-.section{
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  padding:88px 0;
-}
-
-h1{
-  font-size:clamp(38px, 4.1vw, 58px);
-  line-height:1.12;
-  letter-spacing:-0.025em;
-  font-weight:800;
-}
-
-h2{
-  font-size:clamp(27px, 2.7vw, 40px);
-  line-height:1.22;
-  letter-spacing:-0.018em;
-  font-weight:800;
-}
-
-h3{
-  font-size:19px;
-  line-height:1.35;
-  letter-spacing:-0.008em;
-  font-weight:700;
-}
-
-.section-head{
-  align-items:end;
-  margin-bottom:44px;
-}
-
-.section-head h2 .muted{
-  font-weight:500;
-  display:inline;
-}
-
-.sec-head__side{
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-  align-items:flex-start;
-  font-size:15px;
-  color:var(--muted);
-  padding-bottom:6px;
-}
-
-/* ============ 第 1 屏 Hero ============ */
-.hero{
-  display:flex;
-  align-items:center;
-  min-height:100vh;
-  min-height:100svh;
-  box-sizing:border-box;
-  padding:64px 0 96px;
-}
-
-.hero__text{ display:flex; flex-direction:column; gap:26px; }
-
-.hero__lead{
-  font-size:16.5px;
-  line-height:1.75;
-  color:var(--muted);
-  max-width:44ch;
-}
-
-.btn-row{
-  display:flex;
-  flex-wrap:wrap;
-  gap:12px;
-}
-
-.hero__proof{
-  font-size:13.5px;
-  line-height:1.6;
-  color:var(--muted-2);
-}
-
-.hero__art{
-  position:relative;
-  padding-bottom:0;
-}
-
-.win{
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:16px;
-  overflow:hidden;
-  box-shadow:0 26px 60px -40px rgba(17,17,17,.35);
-}
-
-.win__hd{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  padding:16px 22px;
-  border-bottom:1px solid var(--line);
-  background:var(--wash);
-}
-
-.win__label{
-  font-size:13.5px;
-  font-weight:700;
-  letter-spacing:.01em;
-  color:var(--ink);
-}
-
-.win__meta{
-  font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:11.5px;
-  font-weight:500;
-  letter-spacing:.04em;
-  color:var(--muted);
-}
-
-.msglist{ padding:4px 22px 8px; }
-
-.msg{
-  display:flex;
-  align-items:flex-start;
-  gap:16px;
-  padding:15px 0;
-  border-bottom:1px solid var(--line);
-}
-
-.msg:last-child{ border-bottom:0; }
-
-.msg__text{
-  flex:1;
-  min-width:0;
-  font-size:13.5px;
-  line-height:1.55;
-  color:var(--ink);
-}
-
-.tag{
-  flex:none;
-  margin-top:1px;
-  padding:3px 9px;
-  border-radius:5px;
-  font-size:12px;
-  font-weight:700;
-  line-height:1.5;
-  white-space:nowrap;
-}
-
-.tag--red{ color:var(--red); background:var(--red-bg); }
-.tag--amber{ color:var(--amber); background:var(--amber-bg); }
-.tag--green{ color:var(--green); background:var(--green-bg); }
-
-.hero-verdict-card{
-  position:relative;
-  margin-top:16px;
-  width:100%;
-  padding:20px 24px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:14px;
-  box-shadow:0 18px 40px -28px rgba(17,17,17,.22);
-}
-
-.hvc__q{
-  font-size:14px;
-  font-weight:800;
-  letter-spacing:-0.005em;
-  margin-bottom:10px;
-}
-
-.hvc__list{ display:flex; flex-direction:column; gap:8px; }
-
-.hvc__list li{
-  display:flex;
-  align-items:flex-start;
-  gap:9px;
-  font-size:13px;
-  line-height:1.5;
-  color:var(--muted);
-}
-
-.hvc__n{
-  flex:none;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:17px;
-  height:17px;
-  margin-top:1px;
-  border-radius:50%;
-  background:var(--wash);
-  color:var(--ink);
-  font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:10.5px;
-  font-weight:600;
-}
-
-/* ============ 第 2 屏 直观预览 ============ */
-.app{
-  display:grid;
-  grid-template-columns:4fr 8fr;
-  border:1px solid var(--line);
-  border-radius:16px;
-  overflow:hidden;
-  background:#ffffff;
-  box-shadow:0 24px 56px -40px rgba(17,17,17,.30);
-}
-
-.app__list{
-  background:var(--wash);
-  border-right:1px solid var(--line);
-  padding:18px;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-.app__item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  width:100%;
-  text-align:left;
-  padding:14px 16px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:11px;
-  font-family:inherit;
-  font-size:13.5px;
-  line-height:1.5;
-  color:var(--muted);
-  cursor:pointer;
-  transition:transform 150ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
-}
-
-@media (hover:hover) and (pointer:fine){
-  .app__item:hover{
-    border-color:#b8c0b8;
-    color:var(--ink);
-  }
-}
-
-.app__item.is-active{
-  border-color:var(--blue);
-  background:#f4f7ff;
-  color:var(--ink);
-  font-weight:700;
-  box-shadow:0 0 0 1px var(--blue);
-}
-
-.app__item-badge{
-  flex:none;
-  padding:2px 8px;
-  border-radius:999px;
-  font-size:11.5px;
-  font-weight:700;
-  white-space:nowrap;
-}
-
-.app__main{
-  padding:32px 36px;
-  display:flex;
-  flex-direction:column;
-  gap:20px;
-}
-
-.app__hd{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-  font-size:12px;
-  color:var(--muted);
-}
-
-.app__tag{
-  padding:3px 9px;
-  border-radius:5px;
-  background:var(--wash);
-  color:var(--ink);
-  font-weight:700;
-}
-
-.app__from{
-  font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:11.5px;
-  letter-spacing:.02em;
-}
-
-.doc{
-  font-size:15px;
-  line-height:2;
-  color:var(--ink);
-  letter-spacing:.005em;
-}
-
-.mk{
-  padding:1px 4px;
-  border-radius:4px;
-  background:transparent;
-  color:inherit;
-  box-decoration-break:clone;
-  -webkit-box-decoration-break:clone;
-}
-
-.mk--warn{
-  color:var(--amber);
-  background:var(--amber-bg);
-  text-decoration:underline;
-  text-decoration-thickness:1.5px;
-  text-underline-offset:3px;
-}
-
-.mk--url{
-  color:var(--red);
-  background:var(--red-bg);
-  font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:13px;
-  font-weight:600;
-  text-decoration:underline;
-  text-decoration-thickness:1.5px;
-  text-underline-offset:3px;
-}
-
-.mk--code{
-  color:var(--blue);
-  background:#eef2ff;
-  font-weight:700;
-  text-decoration:underline;
-  text-decoration-thickness:1.5px;
-  text-underline-offset:3px;
-}
-
-.verdict{
-  margin-top:auto;
-  padding:16px 18px;
-  border:1px solid var(--line);
-  border-radius:10px;
-  background:var(--wash);
-}
-
-.verdict__t{
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.06em;
-  color:var(--muted);
-  margin-bottom:6px;
-}
-
-.verdict p:last-child{
-  font-size:14.5px;
-  line-height:1.7;
-  color:var(--ink);
-  font-weight:600;
-}
-
-/* ============ 第 3 屏 四大功能 ============ */
-#capabilities .group{
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-}
-
-.cards{ align-items:stretch; }
-
-.card{
-  display:flex;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:28px 30px;
-  gap:22px;
-}
-
-.card--row{
-  flex-direction:column;
-  align-items:stretch;
-}
-
-.card__body{
-  flex:0 0 auto;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-.card__body p{
-  font-size:14.5px;
-  line-height:1.72;
-  color:var(--muted);
-}
-
-.card__panel{
-  flex:1 1 auto;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:8px;
-  padding:20px 22px;
-  background:var(--wash);
-  border-radius:12px;
-}
-
-/* 面板 1：排查示意 */
-.chk{ display:flex; flex-direction:column; gap:7px; }
-
-.chk li{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:9px 11px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:7px;
-  font-size:12.5px;
-  line-height:1.4;
-  color:var(--ink);
-}
-
-.chk svg{ flex:none; color:var(--green); }
-.chk em{
-  margin-left:auto;
-  font-style:normal;
-  font-size:11.5px;
-  font-weight:700;
-  color:var(--muted);
-  white-space:nowrap;
-}
-
-/* 面板 2：流程图 */
-.flow-dg{
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  width:100%;
-}
-
-.dg__row{
-  display:flex;
-  justify-content:center;
-}
-
-.dg__lanes{
-  display:grid;
-  grid-template-columns:repeat(3, minmax(0,1fr));
-  gap:6px;
-  position:relative;
-}
-
-.dg__lanes::before{
-  content:"";
-  position:absolute;
-  left:50%;
-  top:-8px;
-  width:1px;
-  height:8px;
-  background:#c9cec9;
-  transform:translateX(-50%);
-}
-
-.dg__lane{
-  padding:9px 7px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:7px;
-  font-size:11.5px;
-  line-height:1.35;
-  text-align:center;
-  color:var(--ink);
-}
-
-.dg__node{
-  display:block;
-  padding:9px 12px;
-  background:#ffffff;
-  border:1px solid #c9cec9;
-  border-radius:7px;
-  font-size:12.5px;
-  font-weight:700;
-  line-height:1.35;
-  text-align:center;
-  color:var(--ink);
-}
-
-.dg__node--core{
-  background:var(--ink);
-  border-color:var(--ink);
-  color:#ffffff;
-}
-
-.dg__node--accent{
-  background:#eef2ff;
-  border-color:#b9c8f5;
-  color:var(--blue);
-}
-
-/* 面板 3：产出勾选 */
-.out{ display:flex; flex-direction:column; gap:7px; }
-
-.out li{
-  display:flex;
-  align-items:center;
-  gap:9px;
-  padding:9px 11px;
-  background:#ffffff;
-  border:1px solid var(--line);
-  border-radius:7px;
-  font-size:12.5px;
-  line-height:1.4;
-  color:var(--ink);
-}
-
-.out__box{
-  flex:none;
-  width:15px;
-  height:15px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:4px;
-  background:var(--blue);
-  color:#ffffff;
-}
-
-/* 面板 4：长辈大字卡 */
-.elder-preview{
-  display:flex;
-  flex-direction:column;
-  gap:9px;
-}
-
-.elder-preview__t{
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.08em;
-  color:var(--muted);
-}
-
-.elder-preview ol{ display:flex; flex-direction:column; gap:7px; }
-
-.elder-preview li{
-  font-size:14.5px;
-  line-height:1.45;
-  font-weight:700;
-  color:var(--ink);
-  letter-spacing:.01em;
-}
-
-/* ============ 第 4 屏 反色关怀屏 ============ */
-.ground-inverse{
-  background:#111111;
-  color:#ffffff;
-}
-
-.ground-inverse h2{ color:#ffffff; }
-
-.ground-inverse p{
-  font-size:15.5px;
-  line-height:1.8;
-  color:#d8dbd7;
-}
-
-.inverse-col{
-  display:flex;
-  flex-direction:column;
-  gap:20px;
-  align-items:flex-start;
-}
-
-.ground-inverse .link{
-  color:#ffffff;
-  border-bottom-color:rgba(255,255,255,.45);
-}
-
-@media (hover:hover) and (pointer:fine){
-  .ground-inverse .link:hover{ border-bottom-color:#ffffff; }
-}
-
-.frame--split{
-  --ink:#111111;
-  --muted:#525850;
-  background:#ffffff;
-  color:#111111;
-  border-radius:16px;
-  padding:38px 40px;
-}
-
-.elder-big{ display:flex; flex-direction:column; gap:22px; }
-
-.elder-big__t{
-  font-size:13px;
-  font-weight:800;
-  letter-spacing:.14em;
-  color:var(--muted);
-}
-
-/* 修正：白卡片里的小标题被 .ground-inverse p 的浅灰渍染，对比度只有 1.4:1 */
-.frame--split .elder-big__t{ color:#525850; }
-
-.elder-big ol{ display:flex; flex-direction:column; gap:16px; }
-
-.elder-big li{
-  display:flex;
-  align-items:flex-start;
-  gap:14px;
-  font-size:21px;
-  line-height:1.45;
-  font-weight:800;
-  letter-spacing:-0.008em;
-  color:var(--ink);
-}
-
-.elder-big__n{
-  flex:none;
-  width:26px;
-  height:26px;
-  margin-top:5px;
-  border-radius:50%;
-  background:var(--ink);
-  color:#ffffff;
-  font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:12px;
-  font-weight:600;
-  line-height:26px;
-  text-align:center;
-}
-
-/* ============ 第 5 屏 宣言 ============ */
-.statement .wrap{
-  display:flex;
-  flex-direction:column;
-  gap:28px;
-}
-
-.t-label{
-  font-size:12.5px;
-  font-weight:700;
-  letter-spacing:.14em;
-  color:var(--muted);
-}
-
-.mo-wh__text{
-  max-width:22em;
-  font-size:clamp(28px, 3.6vw, 52px);
-  line-height:1.32;
-  letter-spacing:-0.025em;
-  font-weight:700;
-  color:var(--ink);
-}
-
-.mo-wh__text strong{
-  font-weight:800;
-  color:var(--blue);
-  text-decoration:underline;
-  text-decoration-thickness:4px;
-  text-underline-offset:9px;
-  text-decoration-color:rgba(26,75,224,.35);
-}
-
-/* 逐词点亮已弃用：taste-skill 明令禁“滚动到视口才显示”，文字保持静止即可 */
-
-/* ============ 第 6 屏 常见问题 ============ */
-.faq{
-  margin-top:38px;
-  align-items:stretch;
-}
-
-.faq__cta{
-  margin-top:40px;
-}
-
-.faq__badge{
-  margin:10px 0 0;
-  color:var(--muted);
-}
-
-.faq__item{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  padding:28px 32px;
-  border:1px solid var(--line);
-  border-radius:16px;
-  background:#ffffff;
-}
-
-.faq__item h3{
-  font-size:17px;
-  line-height:1.45;
-}
-
-.faq__item p{
-  font-size:14.5px;
-  line-height:1.78;
-  color:var(--muted);
-}
-
-/* ============ 第 7 屏 页脚 ============ */
-.footer{
-  background:#111111;
-  color:#ffffff;
-  display:block;
-  padding:88px 0 48px;
-}
-
-.closing__cta{
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:18px;
-  padding-bottom:52px;
-}
-
-.closing__cta h2{
-  font-size:clamp(30px, 3.4vw, 46px);
-  color:#ffffff;
-  letter-spacing:-0.025em;
-}
-
-.t-lead{
-  font-size:15.5px;
-  line-height:1.75;
-  color:#c9cdc8;
-  max-width:60ch;
-}
-
-.closing__cta .btn--primary{
-  margin-top:6px;
-}
-
-.closing__links{
-  display:grid;
-  grid-template-columns:repeat(4, minmax(0,1fr));
-  gap:32px;
-  padding:48px 0 44px;
-  border-bottom:1px solid #2a2d2a;
-}
-
-.fcol{ display:flex; flex-direction:column; gap:11px; }
-
-.fcol__t{
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.12em;
-  color:#9aa09a;
-  margin-bottom:2px;
-}
-
-.fcol a{
-  font-size:14px;
-  color:#ffffff;
-  text-decoration:none;
-  transition:transform 150ms var(--ease-out), color 150ms ease;
-}
-
-@media (hover:hover) and (pointer:fine){
-  .fcol a:hover{ text-decoration:underline; text-underline-offset:4px; }
-}
-
-.footer__legal{
-  padding-top:32px;
-  font-size:12.5px;
-  line-height:1.85;
-  color:#9aa09a;
-    max-width:88ch;
-}
-
-/* ============ 响应式 ============ */
-@media (min-width:961px){
-  .section{ padding:96px 0; }
-  .hero{ min-height:calc(100vh - 65px); min-height:calc(100svh - 65px); }
-}
-
-@media (max-width:1100px){
-  .hero-verdict-card{ left:0; }
-  .card--row{ flex-direction:column; }
-}
-
-@media (max-width:960px){
-  .wrap{ padding:0 28px; max-width:1200px; }
-
-  .grid{ grid-template-columns:1fr; gap:20px; }
-
-  .span-4,.span-5,.span-6,.span-8,.span-9{ grid-column:1 / -1; }
-  .start-7{ grid-column-start:auto; }
-
-  .section{ padding:72px 0; }
-  #product, #capabilities{ height:auto; }
-
-  .nav__toggle{ display:inline-flex; }
-
-  .nav__list{
-    display:none;
-    position:absolute;
-    left:0;
-    right:0;
-    top:64px;
-    flex-direction:column;
-    align-items:stretch;
-    gap:2px;
-    padding:10px 20px 16px;
-    background:#ffffff;
-    border-bottom:1px solid var(--line);
-    box-shadow:0 18px 32px -24px rgba(17,17,17,.35);
-  }
-
-  header.nav.is-menu .nav__list{ display:flex; }
-
-  .nav__item--has-menu{ width:100%; }
-
-  header.nav .nav__link{ width:100%; justify-content:space-between; }
-
-  header.nav .nav__menu{
-    position:static;
-    width:100%;
-    max-width:100%;
-    display:none;
-    box-shadow:none;
-    border:0;
-    padding:4px 0 8px 8px;
-    opacity:1;
-    visibility:visible;
-    transform:none;
-    pointer-events:auto;
-    transition:none;
-  }
-
-  header.nav .nav__menu::before{ display:none; }
-
-  header.nav .nav__item.is-open .nav__menu{ display:block; }
-  header.nav .nav__item:hover .nav__menu{ display:none; }
-  header.nav .nav__item.is-open:hover .nav__menu{ display:block; }
-
-  .nav__menu-grid{ grid-template-columns:1fr; }
-
-  .app{ grid-template-columns:1fr; }
-  .app__list{ border-right:0; border-bottom:1px solid var(--line); }
-  .app__main{ padding:24px 22px; }
-
-  .hero{ padding:48px 0 64px; }
-  .hero-verdict-card{ position:static; width:100%; margin-top:18px; }
-  .hero__art{ padding-bottom:0; }
-
-  .closing__links{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-}
-
-@media (max-width:768px){
-  /* 手机端极简旗舰风（对标 Google / 腾讯移动端）：
-     1. 彻底去掉下划线；2. 菜单键移至左上角；3. 首页只留清晰主标题 + 主按钮 + 圆角功能卡片，重功能全部下沉到工作台与菜单 */
-  a, a:hover, a:focus, a:active{ text-decoration:none !important; }
-
-  body{ background:#ffffff; }
-  .wrap{ padding:0 20px; max-width:100%; }
-
-  /* 顶栏：左侧菜单键 + Logo + 右侧胶囊主按钮 */
-  header.nav{
-    background:rgba(255,255,255,.94);
-    backdrop-filter:blur(12px);
-    -webkit-backdrop-filter:blur(12px);
-    border-bottom:1px solid #f0f1f4;
-  }
-  .nav__bar{
-    height:56px;
-    gap:8px;
-  }
-  .nav__toggle{
-    order:-1;
-    display:inline-flex;
-    margin:0;
-    width:40px;
-    height:40px;
-    border-radius:12px;
-    border:1px solid transparent;
-    background:transparent;
-    color:var(--ink);
-  }
-  .nav__toggle:active{ background:#f3f5f8; transform:scale(.94); }
-  .nav__logo{
-    font-size:17px;
-    gap:7px;
-    text-decoration:none !important;
-  }
-  .nav__actions{ display:none; }
-  .nav__mobile-cta{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    margin-left:auto;
-    height:34px;
-    padding:0 14px;
-    border-radius:999px;
-    background:var(--blue);
-    color:#ffffff !important;
-    font-size:13px;
-    font-weight:600;
-    text-decoration:none !important;
-    -webkit-tap-highlight-color:transparent;
-    transition:transform .14s cubic-bezier(.2,0,0,1), opacity .14s ease;
-  }
-  .nav__mobile-cta:active{ transform:scale(.95); opacity:.92; }
-
-  /* 左侧菜单展开面板：直接呈现 4 个圆角矩形功能按钮，无多余二级折叠与无效锚点 */
-  .nav__list{
-    top:56px;
-    padding:14px 16px 18px;
-    background:#ffffff;
-    border-bottom:1px solid #eceef2;
-    box-shadow:0 20px 40px -20px rgba(15,23,42,.18);
-    gap:0;
-  }
-  .nav__item:not(.nav__item--has-menu){ display:none; }
-  .nav__item--has-menu > .nav__link{ display:none; }
-  header.nav .nav__menu{
-    display:block !important;
-    position:static;
-    width:100%;
-    padding:0;
-    margin:0;
-    border:0;
-    box-shadow:none;
-    background:transparent;
-  }
-  .nav__menu-grid{
-    display:grid;
-    grid-template-columns:1fr;
-    gap:8px;
-  }
-  .nav__menu-item{
-    display:flex;
-    flex-direction:column;
-    gap:3px;
-    padding:13px 16px;
-    border-radius:14px;
-    background:#f6f7fa;
-    border:1px solid #eceef2;
-    text-decoration:none !important;
-    transition:transform .14s cubic-bezier(.2,0,0,1), background-color .14s ease;
-  }
-  .nav__menu-item:active{ transform:scale(.98); background:#eef2ff; border-color:#d4dffe; }
-  .nav__menu-t{ font-size:15px; font-weight:650; color:var(--ink); }
-  .nav__menu-d{ font-size:12.5px; color:#667085; }
-  .nav__menu-foot{ display:none; }
-
-  /* 手机端首屏：像 Google / 腾讯首页一样极简清爽，一屏聚焦标题 + 核心功能卡片 */
-  .hero{
-    padding:40px 0 28px;
-    min-height:auto;
-  }
-  .hero .grid{ gap:0; }
-  .hero__text{ width:100%; }
-  .mobile-eyebrow{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    padding:5px 12px;
-    margin-bottom:16px;
-    border-radius:999px;
-    background:#f2f5ff;
-    color:var(--blue);
-    font-size:12px;
-    font-weight:600;
-    letter-spacing:.02em;
-  }
-  .hero h1{
-    font-size:clamp(1.85rem, 7.6vw, 2.25rem);
-    line-height:1.22;
-    letter-spacing:-0.025em;
-    color:#0f172a;
-  }
-  .hero__lead,
-  .hero__proof,
-  .hero__art{
-    display:none !important;
-  }
-  .mobile-subtitle{
-    display:block;
-    margin-top:12px;
-    font-size:15px;
-    line-height:1.55;
-    color:#64748b;
-  }
-  .btn-row{
-    margin-top:24px;
-    gap:0;
-  }
-  .btn-row .btn--ghost{ display:none; }
-  .btn-row .btn--primary{
-    width:100%;
-    height:50px;
-    border-radius:14px;
-    font-size:16px;
-    font-weight:650;
-    box-shadow:0 8px 20px -8px rgba(26,75,224,.45);
-    text-decoration:none !important;
-  }
-
-  /* 核心四大功能：圆角矩形板块，带清晰图标与轻质感 */
-  .mobile-quick-wrap{
-    display:block;
-    margin-top:24px;
-    padding:12px;
-    border-radius:20px;
-    background:#f6f7fa;
-    border:1px solid #eceef2;
-  }
-  .mobile-quick-grid{
-    display:grid;
-    grid-template-columns:repeat(2, minmax(0, 1fr));
-    gap:10px;
-    margin-top:0;
-  }
-  .mq-card{
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    gap:10px;
-    padding:15px 14px;
-    border-radius:14px;
-    border:1px solid #eaecf0;
-    background:#ffffff;
-    color:var(--ink);
-    text-decoration:none !important;
-    box-shadow:0 1px 2px rgba(15,23,42,.03);
-    -webkit-tap-highlight-color:transparent;
-    transition:transform .14s cubic-bezier(.2,0,0,1), border-color .14s ease, box-shadow .14s ease;
-  }
-  .mq-card:active{
-    transform:scale(.97);
-    border-color:var(--blue);
-    box-shadow:0 4px 12px -4px rgba(26,75,224,.18);
-  }
-  .mq-ico{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    width:36px;
-    height:36px;
-    border-radius:10px;
-    background:#eef2ff;
-    color:var(--blue);
-  }
-  .mq-card[data-tone="amber"] .mq-ico{ background:#fef3c7; color:#b45309; }
-  .mq-card[data-tone="emerald"] .mq-ico{ background:#ecfdf5; color:#047857; }
-  .mq-card[data-tone="violet"] .mq-ico{ background:#f3e8ff; color:#6d28d9; }
-  .mq-meta{ display:flex; flex-direction:column; gap:2px; }
-  .mq-card strong{ font-size:15px; font-weight:650; color:#0f172a; line-height:1.3; }
-  .mq-card span{ font-size:12px; color:#64748b; line-height:1.35; }
-
-  /* 手机端果断隐藏所有冗长桌面介绍屏，让首页保持极简一屏 */
-  #product,
-  #capabilities,
-  #elder,
-  #manifesto,
-  #faq,
-  .closing__top{
-    display:none !important;
-  }
-
-  /* 极简浅色底栏：只保留一行合规说明 */
-  footer.footer.closing{
-    background:#ffffff;
-    color:#94a3b8;
-    border-top:1px solid #f1f3f6;
-    padding:20px 0 28px;
-  }
-  .footer__legal{
-    margin-top:0;
-    text-align:center;
-    font-size:11.5px;
-    line-height:1.65;
-    color:#94a3b8;
-    border-top:0;
-    padding-top:0;
-  }
-}
-
-@media (min-width:769px){
-  .nav__mobile-cta,
-  .mobile-eyebrow,
-  .mobile-subtitle,
-  .mobile-quick-wrap{ display:none; }
-}
-
-@media (prefers-reduced-motion: reduce){
-  .mo-wh__text .w{ color:inherit; transition:none; }
-}
-
-/* ============ 全局焦点环（键盘可达） ============ */
-:root{ scroll-padding-top:88px; }
-
-:where(a, button, input, textarea, select, [tabindex]){
-  scroll-margin-top:88px;
-}
-
-:where(a, button, input, textarea, select, [tabindex]):focus-visible{
-  outline:2px solid var(--blue);
-  outline-offset:3px;
-  border-radius:6px;
-}
-
-/* ============ 首屏入场 ============ */
-html.m-enter [data-enter]{
-  animation:enter-rise 640ms cubic-bezier(.16,1,.3,1) both;
-}
-
-@keyframes enter-rise{
-  from{ opacity:0; transform:translateY(16px); }
-  to{ opacity:1; transform:none; }
-}
-
-@media (prefers-reduced-motion: reduce){
-  html.m-enter [data-enter]{ animation:none; }
-}
-
-@media (prefers-reduced-motion: reduce){
-  *,
-  *::before,
-  *::after{
-    animation-duration:.01ms !important;
-    animation-iteration-count:1 !important;
-    transition-duration:.01ms !important;
-    scroll-behavior:auto !important;
-  }
-}
-</style>
+<link rel="stylesheet" href="workbench.css?v=20261221a">
 </head>
 <body>
-<script>document.documentElement.classList.add('m-enter');</script>
 
-<!-- ============ 顶部导航 ============ -->
-<header class="nav">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">跳至正文</a>
-
-    <a class="nav__logo" href="#top">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<header class="wb-topbar">
+  <div class="wb-topbar-left">
+    <a class="wb-brand" href="#verify" data-view-jump="verify">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 3l7 3v5.6c0 4.2-2.9 7.5-7 8.4-4.1-.9-7-4.2-7-8.4V6l7-3z"/>
         <path d="M9.2 11.9l2 2 3.6-3.6"/>
       </svg>
       <span>智辨校园</span>
     </a>
-
-    <nav class="nav__list" aria-label="主导航">
-      <div class="nav__item nav__item--has-menu">
-        <a class="nav__link" href="#capabilities" aria-haspopup="true">
-          四大功能
-          <svg class="nav__caret" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-
-        <div class="nav__menu">
-          <div class="nav__menu-grid">
-            <a class="nav__menu-item" href="workbench.html#verify">
-              <span class="nav__menu-t">查群消息真假</span>
-              <span class="nav__menu-d">贴一段话，看能不能信</span>
-            </a>
-            <a class="nav__menu-item" href="workbench.html#archive">
-              <span class="nav__menu-t">翻翻真实案例</span>
-              <span class="nav__menu-d">六份真案例，看它哪步在骗人</span>
-            </a>
-            <a class="nav__menu-item" href="workbench.html#elder">
-              <span class="nav__menu-t">给长辈做防骗卡</span>
-              <span class="nav__menu-d">三句大白话，能念也能存图</span>
-            </a>
-            <a class="nav__menu-item" href="workbench.html#arena">
-              <span class="nav__menu-t">防骗眼力小测试</span>
-              <span class="nav__menu-d">五道题，测完领好网民证书</span>
-            </a>
-          </div>
-          <a class="nav__menu-foot" href="workbench.html#defense">
-            <span>上台答辩一键演示模式</span>
-            <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </a>
-        </div>
-      </div>
-
-      <div class="nav__item">
-        <a class="nav__link" href="#product">怎么查真假</a>
-      </div>
-      <div class="nav__item">
-        <a class="nav__link" href="#elder">帮家里长辈</a>
-      </div>
-      <div class="nav__item">
-        <a class="nav__link" href="#faq">常见问题</a>
-      </div>
-    </nav>
-
-    <div class="nav__actions">
-      <a class="nav__link" href="workbench.html#arena">防骗小测试</a>
-      <a class="btn btn--primary" href="workbench.html">
-        去查一条消息
-        <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-    </div>
-
-    <a class="nav__mobile-cta" href="workbench.html">去查消息</a>
-
-    <button class="nav__toggle" type="button" aria-label="打开导航菜单" aria-expanded="false">
-      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-        <path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <span class="wb-topbar-divider" aria-hidden="true"></span>
+    <span class="wb-topbar-title">长沙民政校园消息风险核验助手</span>
+  </div>
+  <div class="wb-topbar-right">
+    <span id="ai-status-badge" class="ai-status-badge"><i class="dot" aria-hidden="true"></i><span id="ai-status-text">核验服务就绪中...</span></span>
+    <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm top-privacy-link" data-view-jump="about">隐私与关于</button>
+    <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-toggle-defense" aria-pressed="false" hidden>演示导播 (D)</button>
   </div>
 </header>
 
-<main>
+<div class="wb-shell">
 
-<!-- ============ 第 1 屏 Hero ============ -->
-<section class="hero hero--collage" id="top" data-enter>
-  <div class="wrap grid">
-    <div class="hero__text hero-text span-5">
-      <span class="mobile-eyebrow">长沙民政 · 校园防骗助手</span>
-      <h1 id="hero-h">拿不准的群消息，贴进来查真假</h1>
-      <p class="mobile-subtitle">贴文字或传截图，3 秒看穿校园套路。</p>
-      <p class="hero__lead">
-        专为长沙民政师生制作：不管是“助学金补发链接”“兼职刷单日结”还是“熟人视频借钱”，贴一段话、或者直接丢一张截图，3 秒帮你圈出骗人套路；还有 6 份真实骗术案卷可以逐句复盘，也能给家里长辈做防骗语音卡。
+  <aside class="wb-sidebar" aria-label="功能导航">
+    <div class="wb-nav-group">
+      <p class="wb-nav-group-label">核心功能</p>
+      <button type="button" class="wb-nav-item wb-nav-primary is-active" data-view="verify" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.6-3.6"/>
+        </svg>
+        <span class="nav-full">查群消息真假</span>
+        <span class="nav-short">查消息</span>
+      </button>
+    </div>
+
+    <div class="wb-nav-group">
+      <p class="wb-nav-group-label">学习与参考</p>
+      <button type="button" class="wb-nav-item" data-view="archive">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11z"/>
+          <path d="M8 12.5h8"/>
+          <path d="M8 16h5"/>
+        </svg>
+        <span class="nav-full">真实案例库</span>
+        <span class="nav-short">真案例</span>
+        <span class="nav-badge">20</span>
+      </button>
+    </div>
+
+    <div class="wb-nav-group">
+      <p class="wb-nav-group-label">延伸工具</p>
+      <button type="button" class="wb-nav-item" data-view="elder">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5"/>
+          <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>
+        </svg>
+        <span class="nav-full">长辈防骗卡</span>
+        <span class="nav-short">长辈卡</span>
+      </button>
+      <button type="button" class="wb-nav-item" data-view="about">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 10v6"/>
+          <path d="M12 7h.01"/>
+        </svg>
+        <span class="nav-full">关于与数据看板</span>
+        <span class="nav-short">关于</span>
+      </button>
+    </div>
+
+    <div class="wb-sidebar-foot">
+      <p class="wb-hotline-box">
+        <strong>紧急核实通道</strong>
+        <span>国家反诈专线 <b>96110</b></span>
+        <span>学校官网 <b>csmzxy.edu.cn</b></span>
       </p>
-
-      <div class="btn-row">
-        <a class="btn btn--primary" href="workbench.html">
-          去查一条消息
-          <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-        <a class="btn btn--ghost" href="workbench.html#arena">测测防骗眼力</a>
-      </div>
-
-      <p class="hero__proof">内置自研本地反诈规则引擎与校本 RAG 知识库，断网也能查；联网自动叠加双引擎深度核验。</p>
-
-      <div class="mobile-quick-wrap" aria-label="四大功能快捷入口">
-        <div class="mobile-quick-grid">
-          <a class="mq-card" href="workbench.html#verify">
-            <span class="mq-ico" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-            </span>
-            <div class="mq-meta">
-              <strong>查群消息真假</strong>
-              <span>贴文字或传截图</span>
-            </div>
-          </a>
-          <a class="mq-card" data-tone="amber" href="workbench.html#archive">
-            <span class="mq-ico" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H10l2 2h5.5A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11z"/><path d="M8 12.5h8"/><path d="M8 16h5"/></svg>
-            </span>
-            <div class="mq-meta">
-              <strong>翻真实案例</strong>
-              <span>6 份校本骗术案卷</span>
-            </div>
-          </a>
-          <a class="mq-card" data-tone="emerald" href="workbench.html#elder">
-            <span class="mq-ico" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>
-            </span>
-            <div class="mq-meta">
-              <strong>长辈防骗卡</strong>
-              <span>慢速语音 + 大字图</span>
-            </div>
-          </a>
-          <a class="mq-card" data-tone="violet" href="workbench.html#arena">
-            <span class="mq-ico" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/></svg>
-            </span>
-            <div class="mq-meta">
-              <strong>眼力小测试</strong>
-              <span>5 题领好网民证书</span>
-            </div>
-          </a>
-        </div>
-      </div>
     </div>
+  </aside>
 
-    <div class="hero__art span-6 start-7">
-      <div class="win">
-        <div class="win__hd">
-          <span class="win__label">最近常查的校园消息</span>
-          <span class="win__meta">AI 已分析 4 条</span>
-        </div>
-        <ul class="msglist">
-          <li class="msg">
-            <p class="msg__text">教务处：今日18点前点 .xyz 链接补领助学金</p>
-            <span class="tag tag--red">假网址 · 别点</span>
-          </li>
-          <li class="msg">
-            <p class="msg__text">兼职群：手机帮网店垫付刷好评，日结300元</p>
-            <span class="tag tag--red">刷单骗局</span>
-          </li>
-          <li class="msg">
-            <p class="msg__text">室友微信发3秒卡顿视频，说急事借3200元</p>
-            <span class="tag tag--amber">小心 AI 换脸</span>
-          </li>
-          <li class="msg">
-            <p class="msg__text">学工部：第六届大学生网络文化节报名通知</p>
-            <span class="tag tag--green">学校正规通知</span>
-          </li>
-        </ul>
-      </div>
+  <main class="wb-main" id="main-content">
 
-      <div class="hero-verdict-card" data-ly-steps="700">
-        <p class="hvc__q">为什么第一条是骗局？</p>
-        <ul class="hvc__list">
-          <li><span class="hvc__n">1</span><span>学校官网一定是 .edu.cn 结尾</span></li>
-          <li><span class="hvc__n">2</span><span>正规发助学金绝不会要短信验证码</span></li>
-          <li><span class="hvc__n">3</span><span>已生成群提醒和长辈语音卡</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+    <!-- ===================== 视图 1：首屏即查消息（唯一主角） ===================== -->
+    <section id="view-verify" class="wb-view is-active">
 
-<!-- ============ 第 2 屏 直观预览 ============ -->
-<section class="section" id="product">
-  <div class="wrap">
-    <div class="grid section-head">
-      <h2 class="span-5">哪里不对劲，直接在原文里圈给你看。</h2>
-      <div class="sec-head__side span-6 start-7">
-        <p>不用看一堆分析报告，也不用懂技术。AI 会把可疑的地方圈出来，再用一句话说清楚为什么。</p>
-        <a class="link" href="workbench.html">
-          贴入你收到的消息试试
-          <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </a>
-      </div>
-    </div>
-
-    <div class="app">
-      <div class="app__list" role="tablist" aria-label="群消息列表">
-        <button class="app__item is-active" type="button" role="tab" aria-selected="true" data-case="0">
-          <span>教务处：今日18点前点 .xyz 链接补领助学金</span>
-          <span class="app__item-badge tag--red">高危</span>
-        </button>
-        <button class="app__item" type="button" role="tab" aria-selected="false" data-case="1">
-          <span>兼职群：手机帮网店垫付刷好评，日结300元</span>
-          <span class="app__item-badge tag--red">诈骗</span>
-        </button>
-        <button class="app__item" type="button" role="tab" aria-selected="false" data-case="2">
-          <span>室友微信发3秒卡顿视频，说急事借3200元</span>
-          <span class="app__item-badge tag--amber">防换脸</span>
-        </button>
-        <button class="app__item" type="button" role="tab" aria-selected="false" data-case="3">
-          <span>陌生短信：您的快递丢失，点击链接双倍赔付</span>
-          <span class="app__item-badge tag--red">钓鱼</span>
-        </button>
-        <button class="app__item" type="button" role="tab" aria-selected="false" data-case="4">
-          <span>学工部：第六届大学生网络文化节报名通知</span>
-          <span class="app__item-badge tag--green">正规</span>
-        </button>
-      </div>
-
-      <div class="app__main" role="tabpanel" aria-live="polite">
-        <div class="app__hd">
-          <span class="app__tag" id="preview-tag">群消息原文 · 高风险钓鱼</span>
-          <span class="app__from" id="preview-from">来源：某年级大群匿名转发</span>
+      <div class="hero-composer-shell" id="hero-composer-shell">
+        <div class="composer-header">
+          <h1 class="composer-title">拿不准的群消息，贴进来查真假</h1>
+          <p class="composer-sub">粘贴短信、班级群通知、兼职信息，或直接上传聊天截图；几秒标出可疑点，并给出核实步骤与群提醒。</p>
         </div>
 
-        <p class="doc" id="preview-doc">
-          各位同学注意：<mark class="mk mk--warn">限时！今天18点前必须点链接补领助学金</mark>，逾期视为自动放弃。
-          请打开 <mark class="mk mk--url">http://csmz-edu-grant.xyz</mark> 填写本人身份证、银行卡号，
-          并把收到的<mark class="mk mk--code">短信验证码</mark>填进去完成领取。
-        </p>
+        <!-- 常见骗局快捷入口（第 16 条） -->
+        <div class="quick-scene-row" aria-label="常见校园骗局快捷体验">
+          <span class="quick-scene-label">常见骗局示例：</span>
+          <div class="sample-chips" id="sample-chips"></div>
+          <button type="button" class="quick-scene-more" data-view-jump="archive">查全部 20 份案例 →</button>
+        </div>
 
-        <div class="verdict">
-          <p class="verdict__t" id="preview-verdict-title">一句话说清楚</p>
-          <p id="preview-verdict-text">学校官网是 csmzxy.edu.cn，发助学金绝不会让你点 .xyz 陌生链接填银行卡和验证码。直接找辅导员核实最稳。</p>
-          <div style="margin-top:12px;">
-            <a class="link" id="preview-jump" href="workbench.html?sample=0#verify">
-              去工具里实测这条消息
-              <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </a>
+        <!-- 核心输入舱（第 1 条） -->
+        <div class="composer-card" id="ocr-drop">
+          <div id="pin-box" class="pin-inline" hidden>
+            <label class="wb-label" for="access-pin-input">访问口令</label>
+            <input id="access-pin-input" class="wb-input" type="password" placeholder="请输入访问口令">
+          </div>
+
+          <div class="composer-privacy-hint">
+            <span>请勿上传身份证号、银行卡号、验证码或完整手机号（系统也会自动打码脱敏）</span>
+          </div>
+
+          <textarea id="verify-input" class="composer-textarea" rows="5" placeholder="把收到的群消息、短信、陌生链接粘贴在这里，或直接拖入 / Ctrl+V 粘贴聊天截图..."></textarea>
+
+          <!-- 截图识别状态与关键线索提取条（第 15 条） -->
+          <div id="ocr-feedback-panel" class="ocr-feedback-panel" hidden>
+            <div class="ocr-feedback-top">
+              <img id="ocr-thumb" class="ocr-thumb" alt="已识别截图缩略图" hidden>
+              <div class="ocr-feedback-info">
+                <p class="ocr-status" id="ocr-status" aria-live="polite"></p>
+                <div id="ocr-extract-bar" class="ocr-extract-bar" hidden></div>
+              </div>
+              <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-ocr-clear-img" hidden>移除截图</button>
+            </div>
+          </div>
+
+          <input id="ocr-file" type="file" accept="image/*" hidden>
+
+          <!-- 输入框下方动作条：粘贴文字 + 上传截图 + 统一主按钮「立即检测」（第 1 条） -->
+          <div class="composer-toolbar">
+            <div class="composer-tools-left">
+              <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-paste-text">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="8" y="2" width="8" height="4" rx="1"/>
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                </svg>
+                粘贴文字
+              </button>
+              <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-ocr-pick">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <path d="M3 15l4.5-4.5 3.5 3.5 3-3L21 16"/>
+                  <circle cx="8.5" cy="9.5" r="1.2"/>
+                </svg>
+                上传截图
+              </button>
+              <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clear-input">清除记录</button>
+            </div>
+            <div class="composer-tools-right">
+              <button type="button" class="wb-btn wb-btn-primary" id="btn-run-verify">
+                立即检测
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 紧贴检测按钮附近的固定强安全提示（第 3 条） -->
+          <div class="safety-banner" role="note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l8 4v5c0 4.5-3.2 8.1-8 9-4.8-.9-8-4.5-8-9V7l8-4z"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+            </svg>
+            <p><strong>安全提示：</strong>本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 <strong>96110</strong>。</p>
+          </div>
+
+          <div class="composer-meta-row">
+            <label class="privacy-toggle" for="privacy-mask-toggle">
+              <input id="privacy-mask-toggle" type="checkbox" checked>
+              <span>自动打码手机号、身份证、银行卡与验证码（截图仅本地识字，不上传原图）</span>
+            </label>
+            <button type="button" class="inline-text-link" data-view-jump="about">查看隐私说明</button>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- ============ 第 3 屏 四大功能 ============ -->
-<section class="section" id="capabilities">
-  <div class="wrap">
-    <div class="grid section-head">
-      <h2 class="span-9">一个工具，办好四件实在事。<span class="muted">防骗、复盘、助老</span></h2>
-    </div>
+      <!-- 检测加载骨架屏 -->
+      <div id="verify-skeleton" class="result-loading-card" hidden>
+        <div class="sk-bar"></div>
+        <div class="sk-bar"></div>
+        <div class="sk-bar"></div>
+        <p class="sk-tip">正在逐句分析可疑特征与核实建议...</p>
+      </div>
 
-    <div class="grid cards">
-      <article class="card card--row span-6">
-        <div class="card__body">
-          <h3>查群消息与陌生链接</h3>
-          <p>把拿不准的群通知或兼职消息贴进来，AI 用大白话告诉你能不能信、哪里有坑。</p>
-        </div>
-        <div class="card__panel">
-          <ul class="chk">
-            <li>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>先看网址：是不是学校真官网</span>
-              <em>已核对</em>
-            </li>
-            <li>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>再看话术：有没有催你马上转钱</span>
-              <em>已识别</em>
-            </li>
-            <li>
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>最后看：有没有要银行卡和验证码</span>
-              <em>高风险</em>
-            </li>
-          </ul>
-        </div>
-      </article>
+      <!-- ===================== 检测结果区（点击立即检测后展开） ===================== -->
+      <div id="verdict-content" class="result-stage" hidden>
+        <p id="privacy-banner" class="privacy-banner" hidden aria-live="polite"></p>
 
-      <article class="card card--row span-6">
-        <div class="card__body">
-          <h3>自动排查三类常见套路</h3>
-          <p>同时帮你核对网址真假、找催促转钱话术、提醒 AI 假视频借钱的风险。</p>
-        </div>
-        <div class="card__panel">
-          <div class="flow-dg">
-            <div class="dg__row">
-              <span class="dg__node">贴入消息</span>
+        <div class="result-grid">
+          <!-- 左栏：原文逐句标注 + 班级群提醒模板 -->
+          <div class="wb-card result-col-left">
+            <div class="card-head-row">
+              <h2 class="wb-sec-title" style="margin:0;">原文可疑处标注</h2>
+              <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-delete-record">删除本次记录</button>
             </div>
-            <div class="dg__row">
-              <span class="dg__node dg__node--core">本地规则 + RAG 双引擎排查</span>
+            <p class="card-sub-hint">点击标亮文字，可定位右侧对应的风险说明与下一步建议。</p>
+            <div id="annotated-output" class="annotated-box" aria-live="polite"></div>
+
+            <!-- 班级群提醒模板（第 17 条） -->
+            <div class="reply-section">
+              <div class="reply-head">
+                <h2 class="wb-sec-title" style="margin:0;">发回班级群 / 宿舍群提醒</h2>
+                <div class="seg-tabs" role="tablist" aria-label="群提醒模板切换">
+                  <button type="button" class="seg-tab is-active" id="tab-reply-specific" role="tab" aria-selected="true">针对本条</button>
+                  <button type="button" class="seg-tab" id="tab-reply-class" role="tab" aria-selected="false">班级群通用模板</button>
+                </div>
+              </div>
+              <div id="reply-template" class="reply-box"></div>
+              <div class="wb-actions-row" style="margin-top:10px;">
+                <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-reply">复制群提醒</button>
+                <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-to-elder">转长辈语音卡</button>
+              </div>
             </div>
-            <div class="dg__lanes">
-              <span class="dg__lane">查是不是假官网</span>
-              <span class="dg__lane">查有没有催转钱</span>
-              <span class="dg__lane">查 AI 假视频套路</span>
+          </div>
+
+          <!-- 右栏：风险等级 + 三问拆解 + 可执行动作 + 人工复核 + 误判反馈 -->
+          <div class="wb-card result-col-right">
+            <!-- 风险等级主卡片（第 4 条） -->
+            <div id="verdict-box" class="verdict-box is-high">
+              <div class="verdict-top-row">
+                <span id="verdict-tag" class="verdict-tag">高风险</span>
+                <span id="verdict-source" class="verdict-source">辅助识别</span>
+              </div>
+              <h3 id="verdict-title" class="verdict-title"></h3>
+              <p id="verdict-summary" class="verdict-summary"></p>
             </div>
-            <div class="dg__row">
-              <span class="dg__node dg__node--accent">给出大白话防骗建议</span>
+
+            <!-- 可执行动作快捷按钮组（第 6、7、13 条） -->
+            <div class="action-cta-strip">
+              <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-gen-alert-card">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <path d="M8 12h8M8 8h5M8 16h6"/>
+                </svg>
+                一键生成提醒图
+              </button>
+              <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-summary">复制检测结论</button>
+              <button type="button" class="wb-btn wb-btn-danger-outline wb-btn-sm" id="btn-open-review">提交辅导员 / 保卫处核实</button>
+            </div>
+
+            <!-- 逐条风险三问拆解（第 5 条） -->
+            <h2 class="wb-sec-title" style="margin-top:18px;">逐条风险拆解（哪里可疑 · 为什么 · 下一步）</h2>
+            <div id="point-list" class="point-list"></div>
+
+            <!-- 总体下一步建议 -->
+            <div class="next-step-card">
+              <span class="next-step-label">总体核实建议</span>
+              <p id="next-step-text" class="next-step-body"></p>
+            </div>
+
+            <!-- 校本参考依据（默认折叠，技术感后置） -->
+            <details id="rag-wrap" class="rag-wrap" hidden>
+              <summary id="rag-summary" class="rag-summary">查看校本反诈参考依据</summary>
+              <div id="rag-list" class="rag-list"></div>
+            </details>
+
+            <!-- 误判反馈机制（第 14 条） -->
+            <div class="feedback-box" id="feedback-box">
+              <div class="feedback-head">
+                <span class="feedback-q">这条检测结果准不准？你的反馈将帮团队优化规则</span>
+                <div class="feedback-btns">
+                  <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-accurate">判断准确</button>
+                  <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-inaccurate">判断有误</button>
+                  <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-note-toggle">补充说明</button>
+                </div>
+              </div>
+              <div id="feedback-note-wrap" class="feedback-note-wrap" hidden>
+                <textarea id="feedback-note-input" class="wb-textarea" rows="2" maxlength="300" placeholder="说说哪里漏判或误判了（请勿填个人隐私，提交时也会自动脱敏）"></textarea>
+                <div class="feedback-note-actions">
+                  <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-fb-submit-note">提交反馈说明</button>
+                </div>
+              </div>
+              <p id="feedback-status" class="feedback-status" aria-live="polite"></p>
+            </div>
+
+            <div class="result-bottom-tools">
+              <button type="button" class="inline-text-link" id="btn-report-clue">发现新型骗术？匿名上报补充校本案例</button>
+              <span class="wb-disclaim-inline">核实渠道：辅导员 · 学校官网 csmzxy.edu.cn · <strong>96110</strong></span>
             </div>
           </div>
         </div>
-      </article>
+      </div>
 
-      <article class="card card--row span-6">
-        <div class="card__body">
-          <h3>翻开真实骗术案卷</h3>
-          <p>六份真发生在校园里和长辈手机里的案例，逐句标出哪一句在骗人，看完能存成案卷卡发给同学。</p>
+      <!-- 独立活动入口：防骗眼力挑战横幅（第 9 条：不与核心检测并列竞争） -->
+      <aside class="challenge-banner" aria-label="防骗挑战独立入口">
+        <div class="challenge-banner-body">
+          <div class="challenge-banner-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8"/>
+              <circle cx="12" cy="12" r="3.2"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="challenge-banner-title">防骗眼力挑战 · 5 道校园真假通知实训</h2>
+            <p class="challenge-banner-desc">适合班会宣传与课后自测，从 50 道校本题库中随机抽 5 题，答完即时签发电子实训证书。</p>
+          </div>
         </div>
-        <div class="card__panel">
-          <ul class="out">
-            <li>
-              <span class="out__box" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>助学金 .xyz 钓鱼链接、刷单垫付、AI 换脸借钱</span>
-            </li>
-            <li>
-              <span class="out__box" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>快递双倍赔付、神药夸大、停课谣言</span>
-            </li>
-            <li>
-              <span class="out__box" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.7L13 4.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span>每份都写明破绽依据 + 一句能直接说给同学听的话</span>
-            </li>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-enter-arena" data-view-jump="arena">进入防骗挑战 →</button>
+      </aside>
+
+    </section>
+
+    <!-- ===================== 视图 2：真实案例库（按校园场景标签筛选，第 10 条） ===================== -->
+    <section id="view-archive" class="wb-view" hidden>
+      <div class="wb-lead-bar archive-lead">
+        <div>
+          <h1 class="wb-view-title">校园真实案例库</h1>
+          <p class="wb-view-desc">按你遇到的校园场景快速查找，逐句看清骗子套路与核实方式（共 20 份已脱敏校本案例）。</p>
+        </div>
+        <div class="archive-lead-actions">
+          <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">随机推荐 6 份</button>
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-archive-report-clue">上报新案例</button>
+        </div>
+      </div>
+
+      <!-- 校园场景标签筛选条（第 10 条） -->
+      <div class="scene-filter-bar" id="case-scene-tabs" role="tablist" aria-label="按校园场景筛选案例"></div>
+
+      <div id="campus-stats-bar" class="campus-stats-bar" hidden aria-live="polite"></div>
+
+      <div class="wb-grid-2">
+        <div class="wb-card case-list-card">
+          <div class="case-list-head">
+            <span id="case-list-count" class="case-list-count">共 20 份案例</span>
+          </div>
+          <div class="case-list" id="case-list"></div>
+        </div>
+
+        <div class="wb-card case-detail-card">
+          <div id="case-detail" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 视图 3：长辈防骗卡（带官方入口二维码，第 18 条） ===================== -->
+    <section id="view-elder" class="wb-view" hidden>
+      <div class="wb-lead-bar">
+        <div>
+          <h1 class="wb-view-title">长辈防骗卡</h1>
+          <p class="wb-view-desc">把防骗重点翻译成爷爷奶奶一听就懂的 3 句大白话，支持慢速语音播报与带入口二维码的高清大字海报。</p>
+        </div>
+      </div>
+
+      <div class="wb-grid-2">
+        <div class="wb-card">
+          <label class="wb-label" for="elder-scene">选择防骗场景</label>
+          <select id="elder-scene" class="wb-select">
+            <option value="sync">同步刚才检测的那条消息</option>
+            <option value="medicine">短视频假专家卖神药</option>
+            <option value="pension">养老金高息理财骗局</option>
+            <option value="grandson">假冒孙辈急事借钱电话</option>
+            <option value="egg">免费领鸡蛋扫码套信息</option>
+          </select>
+
+          <label class="wb-label" for="elder-from" style="margin-top:12px;">海报落款</label>
+          <input id="elder-from" class="wb-input elder-from-input" type="text" value="长沙民政学子 · 提醒家人平安防骗" placeholder="落款署名">
+
+          <div id="elder-plain-box" class="annotated-box" style="margin-top:14px;"></div>
+
+          <div class="elder-controls" style="margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <select id="elder-rate" class="wb-select" aria-label="朗读语速" style="width:auto;">
+              <option value="0.82">慢速播报</option>
+              <option value="1.0">正常语速</option>
+            </select>
+            <button type="button" class="wb-btn wb-btn-primary" id="btn-speak-elder">放语音给长辈听</button>
+            <button type="button" class="wb-btn wb-btn-ghost" id="btn-stop-speak">停止</button>
+          </div>
+
+          <p id="speech-status" style="font-size:0.8125rem;color:var(--ink-muted);margin-top:8px;"></p>
+        </div>
+
+        <div class="wb-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div>
+              <h2 class="wb-sec-title" style="margin:0;">大字海报（附扫码入口）</h2>
+              <p style="font-size:0.8125rem;color:var(--ink-muted);margin-top:2px;">家长微信扫码即可打开智辨校园查消息</p>
+            </div>
+            <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-elder-card">保存海报</button>
+          </div>
+          <div class="canvas-box"><canvas id="elder-canvas" width="720" height="960"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 视图 4：防骗眼力挑战（独立活动视图，第 9 条） ===================== -->
+    <section id="view-arena" class="wb-view" hidden>
+      <div class="wb-lead-bar archive-lead">
+        <div>
+          <h1 class="wb-view-title">防骗眼力挑战</h1>
+          <p class="wb-view-desc">每题有两条很像的通知或做法，点出【更安全规范】的那一项；答完 5 题可签发电子实训证书。</p>
+        </div>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-view-jump="verify">← 返回查消息</button>
+      </div>
+
+      <div class="wb-card arena-sheet">
+        <div class="arena-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 id="arena-scene-title" class="wb-sec-title" style="margin:0;"></h2>
+          <span id="arena-hud" class="arena-hud-pill">第 1 / 5 题 · 得分 0</span>
+        </div>
+
+        <p id="arena-prompt" class="arena-prompt" style="font-size:1rem;margin-bottom:14px;color:var(--ink-secondary);"></p>
+        <div id="arena-cards" class="arena-grid"></div>
+        <div id="arena-feedback" class="verdict-box" style="margin-top:14px;" hidden></div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="wb-btn wb-btn-primary" id="btn-arena-next" hidden>下一题</button>
+        </div>
+
+        <div id="arena-cert-area" style="margin-top:20px;" hidden>
+          <h2 class="wb-sec-title">已完成本次挑战 · 生成电子实训证书</h2>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:480px;margin-bottom:16px;">
+            <input id="cert-name" class="wb-input" type="text" value="民院好网民" aria-label="证书姓名" style="flex:1;min-width:160px;">
+            <button type="button" class="wb-btn wb-btn-primary" id="btn-dl-cert">保存证书</button>
+            <button type="button" class="wb-btn wb-btn-secondary" id="btn-arena-restart">换 5 题重测</button>
+          </div>
+          <div class="canvas-box"><canvas id="cert-canvas" width="960" height="620"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 视图 5：关于本工具 · 隐私 · 匿名看板 · 迭代路线 ===================== -->
+    <section id="view-about" class="wb-view" hidden>
+      <div class="wb-lead-bar archive-lead">
+        <div>
+          <h1 class="wb-view-title">关于本工具与校园反诈数据看板</h1>
+          <p class="wb-view-desc">所有统计均做匿名化聚合处理，不包含任何个人身份或原始敏感信息。</p>
+        </div>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-view-jump="verify">← 返回查消息</button>
+      </div>
+
+      <!-- 匿名使用数据看板（第 20 条） -->
+      <div class="wb-card about-section">
+        <div class="card-head-row">
+          <h2 class="wb-sec-title" style="margin:0;">校园匿名使用数据看板</h2>
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-refresh-dashboard">刷新数据</button>
+        </div>
+        <div class="dash-kpi-grid" id="dash-kpi-grid">
+          <div class="dash-kpi"><span class="dash-kpi-label">累计检测次数</span><strong class="dash-kpi-val" id="kpi-total">--</strong></div>
+          <div class="dash-kpi is-risk"><span class="dash-kpi-label">高风险预警</span><strong class="dash-kpi-val" id="kpi-high">--</strong></div>
+          <div class="dash-kpi is-warn"><span class="dash-kpi-label">可疑提醒</span><strong class="dash-kpi-val" id="kpi-warn">--</strong></div>
+          <div class="dash-kpi"><span class="dash-kpi-label">人工复核提交</span><strong class="dash-kpi-val" id="kpi-reviews">--</strong></div>
+          <div class="dash-kpi is-safe"><span class="dash-kpi-label">反馈准确 / 误判</span><strong class="dash-kpi-val" id="kpi-feedback">--</strong></div>
+          <div class="dash-kpi"><span class="dash-kpi-label">校本知识库条数</span><strong class="dash-kpi-val" id="kpi-kb">--</strong></div>
+        </div>
+
+        <div class="dash-bars-grid">
+          <div class="dash-bar-card">
+            <h3 class="dash-sub-title">高频风险类型分布（匿名）</h3>
+            <div id="dash-top-cats" class="dash-bar-list"></div>
+          </div>
+          <div class="dash-bar-card">
+            <h3 class="dash-sub-title">院系 / 班级核实活跃度（脱敏自愿填报）</h3>
+            <div id="dash-top-classes" class="dash-bar-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 隐私与安全说明（第 12 条） -->
+      <div class="wb-card about-section" id="privacy-policy-card">
+        <h2 class="wb-sec-title" style="margin-top:0;">隐私与数据安全说明</h2>
+        <div class="policy-grid">
+          <div class="policy-item">
+            <h3>1. 文字与截图是否保存？</h3>
+            <p>你粘贴的消息默认<strong>不落盘保存</strong>；上传的聊天截图 100% 在本机浏览器内完成文字识别，<strong>原图绝不上传服务器</strong>。</p>
+          </div>
+          <div class="policy-item">
+            <h3>2. 保存多久？</h3>
+            <p>服务端仅在内存中短暂缓存去标识化的检测摘要（最长 24 小时自动清除）。只有当你主动点击“误判反馈”“人工复核”或“上报新线索”时，才会保存已脱敏的文本供团队与老师复核。</p>
+          </div>
+          <div class="policy-item">
+            <h3>3. 自动脱敏保护</h3>
+            <p>检测与提交前，前后端双重自动打码隐去<strong>手机号、身份证号、银行卡号与短信验证码</strong>。同时请尽量不要手动输入上述敏感信息，检测后可随时点击“清除记录”。</p>
+          </div>
+          <div class="policy-item">
+            <h3>4. 是否用于模型训练？</h3>
+            <p><strong>绝不用于任何第三方大模型训练</strong>。校园数据看板仅展示汇总后的匿名计数与风险类型排行，可用于班级反诈教育与学校预警。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 校本案例更新机制 + 技术原理后置（第 2、19 条） -->
+      <div class="wb-grid-2 about-section-pair">
+        <div class="wb-card">
+          <h2 class="wb-sec-title" style="margin-top:0;">校本案例更新机制</h2>
+          <p class="about-p">为避免案例库长期固定、跟不上新型骗术，本工具建立常态化校园共建机制：</p>
+          <ul class="about-list">
+            <li><strong>日常线索共建</strong>：师生发现新骗术可匿名上报，系统自动脱敏并过滤垃圾/投毒内容，通过鉴伪后实时更新进校本知识库。</li>
+            <li><strong>每学期定期联合更新</strong>：每学期联合保卫处、学工部与辅导员队伍，整理本校真实或疑似案例，脱敏后扩充进校园案例库与实训题库。</li>
+            <li><strong>高风险人工核实闭环</strong>：学生遇到拿不准的高风险消息，可生成脱敏核实单直接转交辅导员或保卫处核实。</li>
+          </ul>
+          <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-about-report-clue" style="margin-top:10px;">匿名上报新型骗术线索</button>
+        </div>
+
+        <div class="wb-card">
+          <h2 class="wb-sec-title" style="margin-top:0;">背后的技术能力说明</h2>
+          <p class="about-p">为兼顾速度、离线可用性与准确率，系统采用多层协同架构（首屏已隐藏技术细节，方便学生直接使用）：</p>
+          <ul class="about-list">
+            <li><strong>本地确定性特征规则引擎</strong>：针对仿冒非 `.edu.cn` 域名、索要验证码、刷单垫付、AI 换脸借钱等套路毫秒级识别，断网也能运行。</li>
+            <li><strong>校本反诈 RAG 知识库</strong>：内置权威反诈依据与校园官方核实渠道，检索召回有据可查。</li>
+            <li><strong>浏览器端 WASM 离线 OCR</strong>：自动裁剪截图边缘、识别聊天文字并提取链接/手机号/二维码线索。</li>
+            <li><strong>可选云端语义增强</strong>：通过后端代理与严格合规提示词，辅助拆解隐蔽变体话术，绝不下定性判决。</li>
           </ul>
         </div>
-      </article>
+      </div>
 
-      <article class="card card--row span-6">
-        <div class="card__body">
-          <h3>给家里长辈做防骗语音卡</h3>
-          <p>把防骗提醒转成爷爷奶奶听得懂的三句大白话，能慢速念出来，也能存大字图发家族群。</p>
+      <!-- 版本迭代路线（第 21 条） -->
+      <div class="wb-card about-section">
+        <h2 class="wb-sec-title" style="margin-top:0;">版本迭代路线</h2>
+        <div class="roadmap-grid">
+          <div class="roadmap-item is-done">
+            <span class="roadmap-ver">第一版 · 已完成</span>
+            <h3>基础查谣与案例库</h3>
+            <p>粘贴文字检测、高/中/低风险提示、基础校本骗术案例库与防骗小测试。</p>
+          </div>
+          <div class="roadmap-item is-current">
+            <span class="roadmap-ver">第二版（v2.0）· 当前运行</span>
+            <h3>首屏直检与传播闭环</h3>
+            <p>首屏直接检测、截图自动裁剪与要素高亮、每条风险三问解读、一键防骗提醒图与结论复制、误判反馈机制、长辈卡二维码。</p>
+          </div>
+          <div class="roadmap-item is-next">
+            <span class="roadmap-ver">第三版 · 校园深化推进中</span>
+            <h3>校级联防与学期共建</h3>
+            <p>辅导员/保卫处核实单闭环、班级群标准提醒模板、校本案例学期更新机制与匿名数据看板（核心底座已随本版开放试运行，支持对接学校官方域名与智慧校园入口）。</p>
+          </div>
         </div>
-        <div class="card__panel elder-preview">
-          <p class="elder-preview__t">给爸妈的三句话</p>
-          <ol>
-            <li>电话里说借钱，先挂掉，再打回去问清楚。</li>
-            <li>不认识的人发链接，一律不点。</li>
-            <li>包治百病的神药别信，先问儿女。</li>
-          </ol>
+      </div>
+    </section>
+
+    <!-- ===================== 全站合规与信任页脚（第 11 条） ===================== -->
+    <footer class="wb-footer" aria-label="主办与合规信息">
+      <div class="wb-footer-grid">
+        <div>
+          <strong>智辨校园 · 高校涉网风险核验与反诈助手</strong>
+          <p>指导单位：长沙民政职业技术学院（学生工作部 / 保卫处反诈宣传指导） · 学生团队：智辨校园研发团队</p>
+          <p>技术支持：本地多维规则引擎 + 校本反诈知识库 + 离线 OCR · 建议通过学校官网或智慧校园/公众号官方入口访问</p>
         </div>
-      </article>
-    </div>
+        <div class="wb-footer-meta">
+          <span>版本 <code>v2.0.0</code></span>
+          <span>更新时间 <code>2026-12-21</code></span>
+          <button type="button" class="inline-text-link" data-view-jump="about">隐私说明与数据看板</button>
+        </div>
+      </div>
+      <p class="wb-footer-legal">含 AI 辅助生成内容，已按《人工智能生成合成内容标识办法》标注。本工具仅作辅助识别，不替代公安或学校官方判断。</p>
+    </footer>
 
+  </main>
+</div>
+
+<!-- ===================== 答辩演示导播条（按 D 键呼出） ===================== -->
+<aside class="defense-dock" id="defense-dock" aria-label="答辩演示导播条" hidden>
+  <span>上台答辩导播（按数字键 1-4 秒切画面）：</span>
+  <div class="defense-steps">
+    <button type="button" class="defense-step-btn" data-dstep="1">1. 首屏检测假助学金</button>
+    <button type="button" class="defense-step-btn" data-dstep="2">2. 校园场景案例库</button>
+    <button type="button" class="defense-step-btn" data-dstep="3">3. 长辈防骗语音卡</button>
+    <button type="button" class="defense-step-btn" data-dstep="4">4. 防骗眼力挑战</button>
   </div>
-</section>
+  <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-close-defense" style="color:#fff;border-color:#52525b;">收起导播</button>
+</aside>
 
-<!-- ============ 第 4 屏 民院关怀反色屏 ============ -->
-<section class="section ground-inverse" id="elder">
-  <div class="wrap grid">
-    <div class="inverse-col span-5">
-      <h2>把防骗关怀带回家里和社区</h2>
-      <p>长沙民政的校训是“爱众亲仁，博学笃行”。学到的本事，也可以先用在最亲的人身上。</p>
-      <p>帮父母长辈远离“包治百病的神药”和“冒充熟人借钱”，三句话就能讲明白，还能存成大字图发家族群。</p>
-      <a class="link" href="workbench.html#elder">
-        去给长辈生成一张防骗卡
-        <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
+<!-- ===================== 弹窗 1：一键防骗提醒图预览与保存（第 6 条） ===================== -->
+<div id="alert-card-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="alert-card-title">
+  <div class="clue-modal-card modal-wide">
+    <div class="clue-modal-head">
+      <h3 id="alert-card-title">防骗提醒图（可直接转发班级群 / 宿舍群）</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-alert-close" aria-label="关闭">关闭</button>
     </div>
-
-    <div class="frame frame--split span-6 start-7">
-      <div class="elder-big">
-        <p class="elder-big__t">长辈防骗三句话</p>
-        <ol>
-          <li><span class="elder-big__n">1</span><span>电话里说急事借钱，先挂掉，再打回去问清楚。</span></li>
-          <li><span class="elder-big__n">2</span><span>不认识的人发链接和二维码，一律不点不扫。</span></li>
-          <li><span class="elder-big__n">3</span><span>包治百病的神药别信，买之前先问儿女。</span></li>
-        </ol>
-      </div>
+    <p class="clue-modal-hint">已自动汇总本次风险点、官方核实渠道、辅导员/保卫处及 96110 联系方式，并附带智辨校园扫码入口。</p>
+    <div class="alert-contact-row">
+      <label class="clue-field" style="margin:0;flex:1;">
+        <span>辅导员 / 班委核实提示（选填，不建议填私人手机号）</span>
+        <input id="alert-counselor-input" class="wb-input" type="text" value="联系本班辅导员 / 校保卫处 / 国家反诈专线 96110" maxlength="48">
+      </label>
+      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-alert-redraw">更新图片</button>
+    </div>
+    <div class="canvas-box alert-canvas-box"><canvas id="alert-canvas" width="720" height="960"></canvas></div>
+    <div class="clue-modal-actions">
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-alert-card">保存提醒图 (PNG)</button>
     </div>
   </div>
-</section>
+</div>
 
-<!-- ============ 第 5 屏 宣言大字屏 ============ -->
-<section class="section statement" id="manifesto">
-  <div class="wrap">
-    <p class="t-label">长沙民政 · 校园好网民倡议</p>
-    <p class="mo-wh__text">
-      争做校园好网民，不只是自己不上当，更要帮身边的同学和家里的长辈<strong>看穿套路</strong>，一起守住清朗安心的网络空间。
-    </p>
+<!-- ===================== 弹窗 2：提交辅导员 / 保卫处人工复核（第 13 条） ===================== -->
+<div id="review-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+  <div class="clue-modal-card">
+    <div class="clue-modal-head">
+      <h3 id="review-modal-title">提交辅导员 / 保卫处人工核实</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-review-close" aria-label="关闭">关闭</button>
+    </div>
+    <p class="clue-modal-hint">提交后将生成带唯一编号的<strong>已脱敏核实单</strong>（自动隐去手机号、身份证、银行卡与验证码），方便你直接转发给辅导员或保卫处值班老师确认。</p>
+    <label class="clue-field">
+      <span>核实对象</span>
+      <select id="review-target">
+        <option value="counselor">班级辅导员</option>
+        <option value="security">学校保卫处反诈联络点</option>
+      </select>
+    </label>
+    <label class="clue-field">
+      <span>所在学院 / 班级（选填，仅用于匿名校园预警统计，勿填姓名学号）</span>
+      <input id="review-unit" class="wb-input" type="text" maxlength="32" placeholder="例如：软件学院 / 24级某班（可不填）">
+    </label>
+    <label class="clue-field">
+      <span>补充说明（选填）</span>
+      <textarea id="review-note" rows="3" maxlength="300" placeholder="例如：刚在年级群里有人发了这条通知，想确认学校是否有此安排"></textarea>
+    </label>
+    <p id="review-status" class="clue-status" aria-live="polite"></p>
+    <div id="review-result-box" class="review-result-box" hidden>
+      <pre id="review-summary-pre" class="review-summary-pre"></pre>
+      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-review-ticket">复制核实单发给辅导员</button>
+    </div>
+    <div class="clue-modal-actions">
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-review-submit">生成并提交脱敏核实单</button>
+    </div>
   </div>
-</section>
+</div>
 
-<!-- ============ 第 6 屏 常见问题 ============ -->
-<section class="section" id="faq">
-  <div class="wrap">
-    <h2>常见问题</h2>
-
-    <p class="faq__badge" aria-hidden="true">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9"/>
-        <path d="M9.2 9.4a2.8 2.8 0 1 1 3.6 2.7c-.6.2-.9.7-.9 1.4v.4"/>
-        <path d="M12 17.2h.01"/>
-      </svg>
-    </p>
-
-    <div class="faq grid">
-      <div class="faq__item span-6">
-        <h3>需要我自己申请或填写 AI 密钥吗？</h3>
-        <p>完全不用。系统默认以自研本地规则特征库与校本反诈知识库驱动，并已做好后端双引擎协同与安全限流，打开网页就能直接查。</p>
-      </div>
-
-      <div class="faq__item span-6">
-        <h3>校园网断网或弱网环境下还能用吗？</h3>
-        <p>能。即使断网或未连接云端模型，系统内置的本地多维特征规则引擎、离线 OCR 与校本知识库也能独立运行，语音朗读和海报下载照常可用。</p>
-      </div>
-
-      <div class="faq__item span-6">
-        <h3>那些案例是哪来的，会不会泄露别人隐私？</h3>
-        <p>全部来自校内公开反馈和校警联合反诈宣传材料。姓名、手机号、卡号、群名都已打码脱敏，只保留骗术套路本身，不涉及任何同学的个人信息。</p>
-      </div>
-
-      <div class="faq__item span-6">
-        <h3>生成的长辈防骗卡怎么发给家里人？</h3>
-        <p>点击下载高清大字图片，直接发到微信相亲相爱一家人群；或者当面点语音按钮，慢速放给老人听。</p>
-      </div>
+<!-- ===================== 弹窗 3：匿名上报新骗术线索 ===================== -->
+<div id="clue-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="clue-modal-title">
+  <div class="clue-modal-card">
+    <div class="clue-modal-head">
+      <h3 id="clue-modal-title">匿名上报可疑线索</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clue-close" aria-label="关闭">关闭</button>
     </div>
-
-    <p class="faq__cta"><a class="btn btn--primary" href="workbench.html">现在去查一条拿不准的消息<svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="clue-modal-hint">提交前将自动隐去手机号、身份证号与银行卡号；后台会自动鉴伪审核——确认为新型诈骗手段将实时补充进校本知识库，灌水或无效内容自动过滤。</p>
+    <label class="clue-field">
+      <span>骗术类型</span>
+      <select id="clue-category">
+        <option value="校园钓鱼">冒充学校 / 助学金 / 教务通知</option>
+        <option value="兼职刷单">校园兼职 / 刷单垫付</option>
+        <option value="AI深度伪造">AI 换脸 / 拟声冒充熟人</option>
+        <option value="虚假理赔">快递理赔 / 冒充客服扣费</option>
+        <option value="二手交易">二手交易 / 校园代购押金</option>
+        <option value="其他新型套路">其他新型套路</option>
+      </select>
+    </label>
+    <label class="clue-field">
+      <span>可疑话术或网址特征</span>
+      <textarea id="clue-text" rows="4" maxlength="500" placeholder="粘贴你遇到的可疑话术或链接特征（无需填个人信息）"></textarea>
+    </label>
+    <p id="clue-status" class="clue-status" aria-live="polite"></p>
+    <div class="clue-modal-actions">
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-clue-submit">脱敏提交线索</button>
+    </div>
   </div>
-</section>
+</div>
 
-</main>
-
-<!-- ============ 第 7 屏 收官页脚 ============ -->
-<footer class="footer closing" id="contact">
-  <div class="wrap">
-
-    <div class="closing__top">
-
-    <div class="closing__cta">
-      <h2>现在去查一条拿不准的消息</h2>
-      <p class="t-lead">打开就能直接用，支持本地规则与知识库双引擎核验、真实骗术案卷复盘与长辈语音海报下载。</p>
-      <a class="btn btn--primary btn--xl" href="workbench.html">
-        去查一条消息
-        <svg class="m-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-    </div>
-
-    <div class="closing__links">
-      <div class="fcol">
-        <p class="fcol__t">四大功能</p>
-        <a href="workbench.html#verify">查群消息真假</a>
-        <a href="workbench.html#archive">翻真实骗术案卷</a>
-        <a href="workbench.html#elder">给长辈做防骗卡</a>
-        <a href="workbench.html#arena">防骗眼力小测试</a>
-      </div>
-
-      <div class="fcol">
-        <p class="fcol__t">了解使用</p>
-        <a href="#product">怎么查真假</a>
-        <a href="#elder">帮家里长辈</a>
-        <a href="#faq">常见问题</a>
-        <a href="workbench.html#defense">答辩一键演示</a>
-      </div>
-
-      <div class="fcol">
-        <p class="fcol__t">校园场景</p>
-        <a href="#product" data-pick-case="0">助学金补发链接</a>
-        <a href="#product" data-pick-case="1">兼职刷单日结</a>
-        <a href="#product" data-pick-case="2">熟人视频借钱</a>
-        <a href="#product" data-pick-case="3">快递丢失赔付</a>
-      </div>
-
-      <div class="fcol">
-        <p class="fcol__t">关于本站</p>
-        <a href="#manifesto">校园好网民倡议</a>
-        <a href="#faq">AI 结果怎么用</a>
-        <a href="#faq">断网演示说明</a>
-        <a href="#contact">作品署名</a>
-      </div>
-    </div>
-    </div>
-
-    <p class="footer__legal">
-      长沙民政职业技术学院 · 第六届大学生网络文化节参赛作品《智辨校园》。<br>
-      本站含 AI 生成或 AI 辅助生成的内容，均已按《人工智能生成合成内容标识办法》要求作出说明标识；AI 判断结果仅供参考，涉及转账汇款、银行卡与验证码，请务必通过线下或官方渠道二次核实。
-    </p>
-  </div>
-</footer>
-
-<script>
-(function () {
-  /* 1. 顶部导航下拉与移动端菜单 */
-  var items = document.querySelectorAll('.nav__item--has-menu');
-  var header = document.querySelector('header.nav');
-  var toggle = document.querySelector('.nav__toggle');
-  function closeAll() {
-    for (var i = 0; i < items.length; i++) items[i].classList.remove('is-open');
-  }
-  for (var i = 0; i < items.length; i++) {
-    (function (item) {
-      var trigger = item.querySelector('.nav__link');
-      trigger.addEventListener('click', function (e) {
-        if (window.matchMedia('(max-width: 960px)').matches) e.preventDefault();
-        var wasOpen = item.classList.contains('is-open');
-        closeAll();
-        if (!wasOpen) item.classList.add('is-open');
-      });
-    })(items[i]);
-  }
-  function closeMenu() {
-    closeAll();
-    if (header) header.classList.remove('is-menu');
-    if (toggle) toggle.setAttribute('aria-expanded', 'false');
-  }
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest('.nav__item--has-menu')) closeAll();
-    if (header && header.classList.contains('is-menu') && !e.target.closest('header.nav')) {
-      closeMenu();
-    }
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' || e.key === 'Esc') closeMenu();
-  });
-  if (toggle && header) {
-    toggle.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var open = header.classList.toggle('is-menu');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (!open) closeAll();
-    });
-    var navLinks = header.querySelectorAll('.nav__list a');
-    for (var j = 0; j < navLinks.length; j++) {
-      navLinks[j].addEventListener('click', function () {
-        if (window.matchMedia('(max-width: 960px)').matches) closeMenu();
-      });
-    }
-  }
-
-  /* 2. 第 2 屏（#product）5 条校园典型消息点击切换预览 */
-  var CASES = [
-    {
-      tag: '群消息原文 · 高风险钓鱼',
-      from: '来源：某年级大群匿名转发',
-      docHtml: '各位同学注意：<mark class="mk mk--warn">限时！今天18点前必须点链接补领助学金</mark>，逾期视为自动放弃。请打开 <mark class="mk mk--url">http://csmz-edu-grant.xyz</mark> 填写本人身份证、银行卡号，并把收到的<mark class="mk mk--code">短信验证码</mark>填进去完成领取。',
-      verdictTitle: '一句话说清楚',
-      verdictText: '学校官网是 csmzxy.edu.cn，发助学金绝不会让你点 .xyz 陌生链接填银行卡和验证码。直接找辅导员核实最稳。',
-      jumpHref: 'workbench.html?sample=0#verify'
-    },
-    {
-      tag: '兼职群消息 · 刷单诈骗',
-      from: '来源：临时拉人的“校园轻松日结群”',
-      docHtml: '招空闲同学手机帮网店刷好评销量，<mark class="mk mk--url">先垫付 99 元本金</mark>，<mark class="mk mk--warn">3 分钟立返本金加 25 元佣金，日赚 300+</mark>！名额有限，马上<mark class="mk mk--code">加接待 QQ 下载接单 APP</mark>！',
-      verdictTitle: '一句话说清楚',
-      verdictText: '所有让你“先垫钱再返佣金”的兼职基本都是刷单诈骗。前两单返小钱只是钓饵，垫大钱就会被拉黑。',
-      jumpHref: 'workbench.html?sample=1#verify'
-    },
-    {
-      tag: '熟人借钱 · 警惕 AI 换脸',
-      from: '来源：微信视频响 3 秒卡顿挂断后发文字',
-      docHtml: '老铁，我在外面办事<mark class="mk mk--warn">手机快关机了，刚才 3 秒视频你也看到是我了</mark>，急事<mark class="mk mk--url">先转 3200 块到我朋友卡里</mark>救急，明早回寝室还你，<mark class="mk mk--code">千万别在班级群里说</mark>！',
-      verdictTitle: '一句话说清楚',
-      verdictText: 'AI 换脸视频常借“卡顿、快关机”掩饰破绽，还怕你在群里问露馅。转账前一定用通讯录原号码打回去亲口确认！',
-      jumpHref: 'workbench.html?sample=2#verify'
-    },
-    {
-      tag: '陌生短信 · 虚假理赔钓鱼',
-      from: '来源：+00 开头境外短信',
-      docHtml: '【快递理赔中心】您的包裹在运输途中损毁丢失，<mark class="mk mk--warn">今日内可申请双倍赔偿 380 元</mark>。请立即点击 <mark class="mk mk--url">http://kuaidi-pay-vip.top</mark> 登录支付宝并输入<mark class="mk mk--code">支付密码与验证码</mark>完成退赔。',
-      verdictTitle: '一句话说清楚',
-      verdictText: '正规快递理赔只在官方购物 APP 或快递小程序里办，绝不会发陌生网址让你填支付密码和验证码。',
-      jumpHref: 'workbench.html?sample=3#verify'
-    },
-    {
-      tag: '官方通知 · 安全可信',
-      from: '来源：学校官网与辅导员正式通知群',
-      docHtml: '【长沙民政职业技术学院学生工作部】第六届大学生网络文化节正式通知已发布于学校官网（<mark class="mk mk--code">csmzxy.edu.cn</mark>）。请各学院汇总作品后报送至<mark class="mk mk--code">学工部 4-206 办公室</mark>，活动<mark class="mk mk--code">不收取任何报名费用</mark>。',
-      verdictTitle: '一句话说清楚',
-      verdictText: '网址是学校专属 .edu.cn 官网，有明确线下办公地点，且不收钱、不要银行卡验证码——这是正规学校通知，可放心参加。',
-      jumpHref: 'workbench.html?sample=5#verify'
-    }
-  ];
-
-  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.app__item[data-case]'));
-  var elTag = document.getElementById('preview-tag');
-  var elFrom = document.getElementById('preview-from');
-  var elDoc = document.getElementById('preview-doc');
-  var elVTitle = document.getElementById('preview-verdict-title');
-  var elVText = document.getElementById('preview-verdict-text');
-  var elJump = document.getElementById('preview-jump');
-
-  function selectCase(idx) {
-    var c = CASES[idx];
-    if (!c) return;
-    tabBtns.forEach(function (btn, i) {
-      var active = i === idx;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-    if (elTag) elTag.textContent = c.tag;
-    if (elFrom) elFrom.textContent = c.from;
-    if (elDoc) elDoc.innerHTML = c.docHtml;
-    if (elVTitle) elVTitle.textContent = c.verdictTitle;
-    if (elVText) elVText.textContent = c.verdictText;
-    if (elJump) elJump.setAttribute('href', c.jumpHref);
-  }
-
-  tabBtns.forEach(function (btn, i) {
-    btn.addEventListener('click', function () {
-      selectCase(Number(btn.getAttribute('data-case')));
-    });
-    btn.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        var next = (i + 1) % tabBtns.length;
-        tabBtns[next].focus();
-        selectCase(next);
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        var prev = (i - 1 + tabBtns.length) % tabBtns.length;
-        tabBtns[prev].focus();
-        selectCase(prev);
-      }
-    });
-  });
-
-  document.querySelectorAll('[data-pick-case]').forEach(function (link) {
-    link.addEventListener('click', function () {
-      var idx = Number(link.getAttribute('data-pick-case'));
-  selectCase(idx);
-  });
-});
-})();
-
-</script>
-
+<script src="qr-lite.js?v=20261221a" defer></script>
+<script src="data-bank.js?v=20261221a" defer></script>
+<script src="workbench-app.js?v=20261221a" defer></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-07",
     "title": "百万保障到期扣费",
+    "sceneTags": ["其他高发"],
     "channel": "微信/电话",
     "who": "大学生、家长",
     "level": "high",
@@ -44,6 +45,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-08",
     "title": "冒充老师收材料费",
+    "sceneTags": ["冒充老师", "宿舍群通知"],
     "channel": "班级群/私聊",
     "who": "学生、家长",
     "level": "high",
@@ -85,6 +87,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-09",
     "title": "注销校园贷影响征信",
+    "sceneTags": ["其他高发"],
     "channel": "电话/短信",
     "who": "大学生、毕业生",
     "level": "high",
@@ -126,6 +129,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-10",
     "title": "假公检法安全账户",
+    "sceneTags": ["其他高发"],
     "channel": "电话/视频",
     "who": "学生、家长",
     "level": "high",
@@ -167,6 +171,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-11",
     "title": "低价皮肤骗押金",
+    "sceneTags": ["二手交易"],
     "channel": "游戏群/私聊",
     "who": "学生玩家",
     "level": "warn",
@@ -208,6 +213,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-12",
     "title": "代抢票私下转账",
+    "sceneTags": ["二手交易"],
     "channel": "社交平台",
     "who": "学生、追星族",
     "level": "warn",
@@ -249,6 +255,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-13",
     "title": "二手闲置扫码解冻",
+    "sceneTags": ["二手交易"],
     "channel": "二手平台/私聊",
     "who": "学生、卖家",
     "level": "warn",
@@ -290,6 +297,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-14",
     "title": "免费鸡蛋拉刷单群",
+    "sceneTags": ["刷单兼职"],
     "channel": "街头/微信群",
     "who": "家长、老人",
     "level": "warn",
@@ -331,6 +339,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-15",
     "title": "假教务处改成绩",
+    "sceneTags": ["冒充老师"],
     "channel": "电话/私聊",
     "who": "大学生",
     "level": "high",
@@ -372,6 +381,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-16",
     "title": "网贷先交保证金",
+    "sceneTags": ["其他高发"],
     "channel": "短信/APP",
     "who": "学生、急需用钱者",
     "level": "high",
@@ -413,6 +423,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-17",
     "title": "医保卡停用钓鱼短信",
+    "sceneTags": ["其他高发"],
     "channel": "短信",
     "who": "家长、老人",
     "level": "warn",
@@ -454,6 +465,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-18",
     "title": "交友诱导装木马APP",
+    "sceneTags": ["其他高发"],
     "channel": "交友软件",
     "who": "学生、单身青年",
     "level": "high",
@@ -495,6 +507,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-19",
     "title": "试课引流变分期贷",
+    "sceneTags": ["刷单兼职"],
     "channel": "短视频/招聘",
     "who": "大学生、兼职者",
     "level": "warn",
@@ -536,6 +549,7 @@ window.JIANZHEN_EXTRA_CASES = [
   {
     "id": "A-20",
     "title": "客服关续费骗共享",
+    "sceneTags": ["快递理赔", "其他高发"],
     "channel": "电话",
     "who": "网购人群",
     "level": "high",

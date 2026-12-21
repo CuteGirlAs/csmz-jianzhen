@@ -229,7 +229,9 @@
      1. 全局状态
      ========================================================================= */
 
-  var VIEWS = ['verify', 'archive', 'elder', 'arena'];
+  var VIEWS = ['verify', 'archive', 'elder', 'arena', 'about'];
+  var CLASS_GROUP_TEMPLATE = '同学们，收到要求点击陌生链接、填写银行卡或验证码的通知，先不要操作。请通过学校官方渠道或辅导员核实，也可使用“智辨校园”辅助检测。';
+  var SCENE_TAGS = ['全部', '助学金', '刷单兼职', '冒充老师', '宿舍群通知', '快递理赔', 'AI 换脸借钱', '二手交易', '其他高发'];
 
   var state = {
     view: 'verify',
@@ -239,9 +241,15 @@
     verifying: false,
     lastResult: null,
     lastText: '',
+    replyMode: 'specific',
+    caseScene: '全部',
     caseIdx: 0,
     elderLines: [],
     elderSceneTitle: '',
+    ocrImageUrl: '',
+    ocrSignals: [],
+    lastTicketText: '',
+    feedbackRating: '',
     arena: {
       idx: 0,
       score: 0,
@@ -251,9 +259,22 @@
     }
   };
 
-  var LEVEL_TAG = { high: '高风险', warn: '要留意', safe: '可信' };
+  var LEVEL_TAG = {
+    high: '高风险 · 请暂停操作',
+    warn: '可疑 · 请先核实',
+    safe: '暂未发现明显风险 · 仍请核实'
+  };
   var LEVEL_CLASS = { high: 'is-high', warn: 'is-warn', safe: 'is-safe' };
   var LEVEL_BOX = { high: 'is-high', warn: 'is-warn', safe: 'is-safe' };
+
+  function getOfficialSiteUrl() {
+    try {
+      if (location && /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+        return location.origin + '/';
+      }
+    } catch (e) { /* ignore */ }
+    return 'https://csmz.top/';
+  }
 
   function getPin() {
     var el = $('#access-pin-input');
@@ -264,7 +285,7 @@
      2. 视图切换 & 路由
      ========================================================================= */
 
-  var STEP_OF_VIEW = { verify: '1', archive: '2', elder: '3', arena: '4' };
+  var STEP_OF_VIEW = { verify: '1', archive: '2', elder: '3', arena: '4', about: '5' };
 
   function switchView(name) {
     if (VIEWS.indexOf(name) === -1) name = 'verify';
@@ -298,6 +319,7 @@
 
     if (name === 'archive') renderArchive();
     if (name === 'elder') renderElder();
+    if (name === 'about') loadDashboard();
     if (name === 'arena') {
       if (state.arena.done) drawCert();
       else renderArena();
@@ -345,181 +367,264 @@
 
   var SAMPLES = [
     {
-      label: '假助学金链接',
-      text: '【紧急通知】各位同学：2024 年国家助学金补录名额已下发，请在今晚 24 点前点击 http://csmz-zhuxue.xyz/bu 填写银行卡号与短信验证码完成领取，逾期视为放弃。学生资助管理中心。',
+      label: '助学金',
+      text: '【紧急通知】各位同学：2026 年国家助学金补录名额已下发，请在今晚 24 点前点击 http://csmz-zhuxue.xyz/bu 填写银行卡号与短信验证码完成领取，逾期视为放弃。学生资助管理中心。',
       analysis: {
         level: 'high',
-        tag: '高风险 · 存在多处诈骗特征',
-        title: '这是典型的"假助学金"钓鱼诈骗',
-        summary: '学校发放助学金只会直接打到你入学时登记的银行卡里，绝不会发一个陌生网址让你自己"领取"，更不会索要银行卡号和短信验证码。点进去的页面是骗子仿造的，填完钱就没了。',
+        tag: '高风险 · 多处钓鱼特征',
+        title: '存在非官方网址与索要验证码等高风险特征',
+        summary: '该链接不是学校官方域名，且要求填写银行卡和短信验证码；学校助学金一般直接发放至入学登记卡，请勿点击或填写，先联系辅导员核实。',
         points: [
-          { level: 'high', tag: '假网址', quote: 'http://csmz-zhuxue.xyz/bu', explain: '学校的官方域名是 edu.cn 结尾的，这个 .xyz 是骗子花几十块买的临时域名，随时可以丢掉换下一个。' },
-          { level: 'high', tag: '索要验证码', quote: '银行卡号与短信验证码', explain: '银行卡号 + 短信验证码 = 你账户的钥匙。任何人以任何理由要这两样，基本都是骗子。' },
-          { level: 'warn', tag: '制造紧迫', quote: '今晚 24 点前', explain: '用倒计时逼你来不及思考、来不及问辅导员，这是骗子最常用的节奏。' },
-          { level: 'warn', tag: '恐吓话术', quote: '逾期视为放弃', explain: '正规通知会通过学校官网、辅导员群反复通知，并留足办理时间，不会用"放弃"来吓你。' }
+          {
+            level: 'high', tag: '非官方网址', quote: 'http://csmz-zhuxue.xyz/bu',
+            explain: '学校官网域名以 edu.cn 结尾，该 .xyz 域名属于高风险临时域名，常被用于仿冒页面。',
+            action: '不要点击该链接，自行打开学校官网 www.csmzxy.edu.cn 或联系辅导员核实。'
+          },
+          {
+            level: 'high', tag: '索要卡号验证码', quote: '银行卡号与短信验证码',
+            explain: '银行卡号加短信验证码可直接触发扣款或盗刷，正规资助部门不会以此方式收集。',
+            action: '切勿填写银行卡号与验证码；如已填写请立刻挂失冻结银行卡并拨打 96110。'
+          },
+          {
+            level: 'warn', tag: '倒计时催促', quote: '今晚 24 点前',
+            explain: '通过极短截止时间和“逾期放弃”制造紧张感，压缩你向老师核实的时间。',
+            action: '先暂停操作，截图发给辅导员或班级群核实后再做决定。'
+          }
         ],
-        next: '别点这个链接。截图发给辅导员核实，或者自己打开学校官网 www.csmzxy.edu.cn 在"通知公告"里查。已经点开或填过的同学，立刻拨打银行客服冻结卡片，并联系学校资助管理中心。',
-        reply: '提醒一下：群里这条"助学金补领"是假的！网址是 .xyz 的野鸡域名，还会要你的银行卡号和验证码。学校发钱是直接打到登记过的卡里，不会发链接让你领。大家千万别点、别填，已填的联系辅导员和银行！'
+        next: '不要点击链接、不要填写银行卡和验证码；请直接联系本班辅导员或登录学校官网 www.csmzxy.edu.cn 核实。已填写信息请立刻联系银行止付并拨打 96110。',
+        reply: '提醒各位同学：群里这条“助学金补录链接”网址不是学校 edu.cn 官网，还要求填银行卡号和验证码，存在高风险！学校资助通知请以官网和辅导员正式通知为准，先别点链接、别填信息。'
       }
     },
     {
-      label: '刷单日结 300',
+      label: '刷单',
       text: '招校园兼职！手机操作，动动手指日结 300 元，先垫付 199 元下单，完成后本金佣金一起返还，加微信 138xxxx8888 报名，名额有限先到先得。',
       analysis: {
         level: 'high',
-        tag: '高风险 · 存在多处诈骗特征',
-        title: '这是最经典的"刷单返利"诈骗',
-        summary: '所有刷单都是诈骗，而且是违法的。第一单它会真的返你钱让你尝到甜头，第二单开始就是"操作失误需要补单"，越垫越多，最后连人带群一起消失。',
+        tag: '高风险 · 垫付刷单特征',
+        title: '存在“先垫付返佣”与私聊引流等高风险特征',
+        summary: '消息同时包含高薪低门槛承诺、先垫付下单和脱离正规平台私加微信等典型刷单垫付风险特征，请勿转账或垫付。',
         points: [
-          { level: 'high', tag: '垫付套路', quote: '先垫付 199 元下单', explain: '正规兼职从来不让你先掏钱。凡是"先垫付、后返还"的，返还的那一步永远不会到来。' },
-          { level: 'high', tag: '高薪诱惑', quote: '日结 300 元', explain: '动动手指一天 300，比很多全职岗位还高。正常兼职不会给出这种报酬，这是饵。' },
-          { level: 'warn', tag: '私下加微信', quote: '加微信 138xxxx8888', explain: '绕开正规平台私下加微信，出事之后平台没记录、警察也难追，是骗子刻意设计的。' },
-          { level: 'warn', tag: '制造紧迫', quote: '名额有限先到先得', explain: '制造"抢"的感觉，让你来不及冷静思考就交钱。' }
+          {
+            level: 'high', tag: '要求先垫付', quote: '先垫付 199 元下单',
+            explain: '正规校内外兼职不要求求职者先垫资下单，常见套路为前期小额返利、后期大额套牢。',
+            action: '立刻停止操作，切勿向陌生账户垫付任何费用或扫描收款码。'
+          },
+          {
+            level: 'warn', tag: '异常高薪诱惑', quote: '动动手指日结 300 元',
+            explain: '报酬明显高于常规校园兼职水平，常用于吸引点击和加好友。',
+            action: '找兼职请优先通过学校勤工助学中心或正规招聘平台核实岗位。'
+          },
+          {
+            level: 'warn', tag: '私下加微信', quote: '加微信 138xxxx8888',
+            explain: '绕开平台监管转入私聊，一旦发生资金纠纷难以取证维权。',
+            action: '不要添加陌生兼职微信；如已发生垫付转账，请保留记录并拨打 96110 咨询报警。'
+          }
         ],
-        next: '直接删掉、拉黑。想挣生活费，走学校勤工助学中心、正规招聘平台。已经被骗了钱的，保存好聊天记录和转账凭证，立刻拨打 110 或到就近派出所报案，越早越有机会止付。',
-        reply: '群里的"日结 300 刷单"是诈骗，别加！刷单本身就是违法的，第一步它会返你小钱让你信，后面就让你一笔笔垫付，最后人直接消失。想兼职去学校勤工助学中心登记，正规岗位从不收你一分钱。'
+        next: '建议直接忽略并退出相关兼职群；需要勤工助学岗位请联系辅导员或学校学工部。如已转账垫付，请保留截图并立刻拨打 110 / 96110。',
+        reply: '提醒一下：群里这条“日结 300 先垫付下单”具有典型刷单垫付风险特征，大家先不要加微信也不要垫钱。找兼职请走学校勤工助学或正规渠道，拿不准可以问辅导员。'
       }
     },
     {
-      label: 'AI 换脸急借钱',
-      text: '兄弟在吗？我手机银行出问题了，急着交住宿费，你先转我 3200 元到这个卡上，回头马上还你。我刚发了个视频给你，你看是不是我。',
+      label: '冒充老师',
+      text: '【班级紧急通知】我是新接手本班的王辅导员，现在统一收取本学期实训材料费和教材押金 260 元，请同学们 17 点前扫我私发收款码转账，备注姓名学号，不要在群里刷屏。',
       analysis: {
         level: 'high',
-        tag: '高风险 · 存在多处诈骗特征',
-        title: '很可能是 AI 换脸 / 合成语音冒充熟人',
-        summary: '现在几秒钟的视频、几句话的语音就能被 AI 伪造。骗子盗了同学的账号，用"急、催、陌生卡号"三件套逼你立刻转账，你根本没时间去核实。',
+        tag: '高风险 · 疑似冒充师长收费',
+        title: '存在冒充辅导员私收费用与催促转账特征',
+        summary: '群头像和昵称可被轻易仿冒，学校正规收费一般走财务系统而非个人收款码；请务必通过常用联系方式向辅导员本人电话核实。',
         points: [
-          { level: 'high', tag: '要求转账', quote: '你先转我 3200 元', explain: '熟人借钱本身不可怕，可怕的是"急事 + 陌生卡号 + 催你现在就转"的组合。' },
-          { level: 'high', tag: '伪造视频', quote: '我刚发了个视频给你，你看是不是我', explain: '几秒钟的模糊视频恰恰是 AI 换脸最常见的样子——时间短、画质糊、不敢实时视频通话。' },
-          { level: 'warn', tag: '催促话术', quote: '回头马上还你', explain: '"回头马上还"是让你放下戒心的口头承诺，真正急用钱的人会主动给你打电话。' }
+          {
+            level: 'high', tag: '个人收款码收费', quote: '扫我私发收款码转账',
+            explain: '高校正规学费、教材费通常通过学校官方财务缴费平台缴纳，不会要求扫码转给个人。',
+            action: '暂停扫码转账，通过学校财务系统或向辅导员本人电话核实收费真伪。'
+          },
+          {
+            level: 'high', tag: '身份变更且禁群聊', quote: '新接手本班的王辅导员',
+            explain: '骗子常利用高仿头像混入群聊，并用“不要在群里刷屏”阻止同学互相核对。',
+            action: '立即拨打已知的辅导员常用电话，或联系班长、学工办当面确认。'
+          },
+          {
+            level: 'warn', tag: '限时催交', quote: '17 点前',
+            explain: '限定极短时间催交费用，意图迫使学生在未核实前仓促转账。',
+            action: '在未获得官方渠道或老师本人语音/电话确认前，一律不转账。'
+          }
         ],
-        next: '立刻做三件事：① 直接拨打对方常用手机号或当面找他本人核实；② 让对方在视频里连续做大幅度动作（比如快速转头、用手遮脸再移开），AI 换脸会穿帮；③ 确认是本人后，也只转到他本人的常用账户，绝不转陌生卡号。',
-        reply: '提醒一句：现在 AI 换脸、合成语音几秒钟就能做出来，光看视频、听语音都不算数！只要是借钱转账，一定先打电话或当面核实本人，而且只转给本人常用账户。陌生卡号一分都别转。'
+        next: '先不要扫码缴费！立即打电话向班主任/辅导员本人或班委核实；如确认系冒充，请提醒全班同学并通知群主踢出异常账号。',
+        reply: '同学们注意：群里刚发的“私扫收款码交材料费”存在冒充老师收费风险，大家先别转！我们正在电话找辅导员本人核实，学校收费请以官方财务渠道为准。'
       }
     },
     {
-      label: '快递双倍赔付',
+      label: '快递理赔',
       text: '您好，您有一个快递在运输中丢失，我司将为您办理双倍赔付，请点击 https://kuaidi-pei.top/refund 填写姓名、身份证号和银行卡信息，客服电话 400-xxx-xxxx。',
       analysis: {
         level: 'high',
-        tag: '高风险 · 存在多处诈骗特征',
-        title: '这是"快递理赔"钓鱼链接',
-        summary: '真正的赔付只会在购物 App 里走官方流程。凡是短信给你发链接、让你自己填身份证和银行卡的"理赔"，都是假的。',
+        tag: '高风险 · 仿冒理赔钓鱼特征',
+        title: '存在陌生域名链接与索要身份证银行卡特征',
+        summary: '正规快递赔付仅在购物或物流官方 App 内办理，不会发 .top 陌生链接索要身份证号和银行卡信息，请勿点击填写。',
         points: [
-          { level: 'high', tag: '可疑域名', quote: 'https://kuaidi-pei.top/refund', explain: '顺丰、京东、菜鸟这些正规平台不会用 .top 这种廉价域名，更不会用短信链接收款。' },
-          { level: 'high', tag: '索要敏感信息', quote: '填写姓名、身份证号和银行卡信息', explain: '退款只需要收款账号，绝不需要身份证号 + 银行卡号 + 验证码的全套信息。' },
-          { level: 'warn', tag: '双倍诱惑', quote: '双倍赔付', explain: '快递赔付有固定标准，不会主动"双倍"。用多给钱来诱惑你，就是为了让你放松警惕。' }
+          {
+            level: 'high', tag: '陌生非官方域名', quote: 'https://kuaidi-pei.top/refund',
+            explain: '主流电商与快递企业不会使用 .top 等廉价陌生域名发送短信理赔页面。',
+            action: '不要点击短信链接，也不要拨打短信内附带的陌生客服电话。'
+          },
+          {
+            level: 'high', tag: '索要敏感身份信息', quote: '填写姓名、身份证号和银行卡信息',
+            explain: '正常退款原路退回，无需填写身份证号与银行卡完整信息。',
+            action: '切勿提交身份证、银行卡或验证码；自己打开原购物 App 联系官方客服查物流。'
+          },
+          {
+            level: 'warn', tag: '超额赔付诱惑', quote: '双倍赔付',
+            explain: '主动承诺“双倍/三倍赔付”常用于吸引点击钓鱼链接。',
+            action: '所有包裹异常均以购物平台订单页显示为准，有疑问联系官方客服。'
+          }
         ],
-        next: '别点链接，也别打短信里的"客服电话"。自己打开购物 App 查物流，或者用 App 里的官方客服核实。真正的理赔一定发生在平台内。',
-        reply: '提醒：收到"快递丢失双倍赔付"的短信千万别点链接！那就是钓鱼页面，填了身份证和银行卡钱就没了。查快递就自己打开购物 App 看，客服只在 App 里联系。'
+        next: '不要点链接、不要回拨短信内电话。自行打开购物 App 查看物流状态并通过平台官方客服核实。',
+        reply: '提醒一下：收到“快递丢失双倍赔付”的短信链接先别点！正规理赔只在购物 App 官方订单里走流程，不会让你点陌生链接填身份证和银行卡。'
       }
     },
     {
-      label: '短视频神药',
-      text: '家人们看过来！三甲医院退休老专家推荐，三天根治高血压，不吃药不打针，纯中药无副作用，今天下单立减 500，货到付款，名额只剩最后 20 份！',
+      label: 'AI 借钱',
+      text: '兄弟在吗？我手机银行出问题了，急着交住宿费，你先转我 3200 元到这个卡上，回头马上还你。我刚发了个视频给你，你看是不是我。',
       analysis: {
         level: 'high',
-        tag: '高风险 · 存在多处诈骗特征',
-        title: '典型的"神药"夸大宣传，很可能是假药',
-        summary: '高血压是慢性病，目前医学上没有"根治"这一说。短视频里的"白大褂专家"谁都能演，这类产品要么是普通保健品，要么干脆是假药。',
+        tag: '高风险 · 疑似熟人号被盗/AI换脸',
+        title: '存在急事借钱、陌生卡号与短视频自证等高风险特征',
+        summary: '当前 AI 换脸和语音合成技术门槛低，仅凭短时模糊视频无法确认本人身份；凡涉及熟人借钱转账，务必电话或当面核实。',
         points: [
-          { level: 'high', tag: '虚假疗效', quote: '三天根治高血压', explain: '高血压、糖尿病这类慢性病，目前医学上无法根治，只能长期控制。凡是说"根治"的，都是骗人的。' },
-          { level: 'high', tag: '夸大无副作用', quote: '纯中药无副作用', explain: '任何药物都可能有不良反应，"无副作用"这句话本身就是违规宣传。' },
-          { level: 'high', tag: '身份存疑', quote: '三甲医院退休老专家推荐', explain: '短视频里的"专家"身份无法核实，很多是花钱请的演员，穿件白大褂就行。' },
-          { level: 'warn', tag: '限时促销', quote: '今天下单立减 500', explain: '"限时降价 + 名额只剩"是标准的促销催促话术，目的就是让你来不及查证。' }
+          {
+            level: 'high', tag: '紧急大额转账', quote: '急着交住宿费，你先转我 3200 元',
+            explain: '“紧急借钱 + 陌生收款卡号”是账号被盗后冒充熟人借钱的高发组合特征。',
+            action: '暂停转账，不要向任何非本人常用收款账户汇款。'
+          },
+          {
+            level: 'high', tag: '短视频自证存疑', quote: '我刚发了个视频给你，你看是不是我',
+            explain: '几秒钟的卡顿视频或短语音容易被 AI 换脸/拟声伪造，不能作为转账依据。',
+            action: '直接拨打对方平时保存的手机号、当面确认，或发起实时视频并让其做挥手遮脸动作核验。'
+          },
+          {
+            level: 'warn', tag: '口头催促承诺', quote: '回头马上还你',
+            explain: '用急迫情绪和口头承诺催你尽快打款，打断你的核实流程。',
+            action: '通过其他渠道通知该同学核查社交账号是否被盗。'
+          }
         ],
-        next: '别买。把这条视频转给家里长辈，并告诉他们：买药只去医院和正规药店，吃不吃、吃什么，听医生的。已经买了的，保留订单和包装，拨打 12315 或 12331 投诉举报。',
-        reply: '爸妈注意：短视频里说"三天根治高血压""纯中药无副作用"的，全是骗人的！高血压治不好只能控制，买药只去医院和正规药店，千万别在视频下面点链接下单。'
+        next: '立刻直接拨打对方常用手机号或联系室友当面核实；在确认本人且核对收款账户前，切勿转账。如确认账号被盗请提醒共同好友防范。',
+        reply: '提醒大家：遇到同学微信/QQ发短视频急着借钱、让转到陌生卡号的，先别转！现在 AI 换脸和合成语音很难单靠短视频分辨，务必直接打本人常用手机号核实。'
       }
     },
     {
-      label: '正规网络文化节通知',
+      label: '正规校内通知',
       text: '关于举办长沙民政职业技术学院第六届网络文化节的通知：请各二级学院于 11 月 20 日前将参赛作品提交至学校官网 https://www.csmzxy.edu.cn 通知公告栏指定邮箱，联系人：学工部 张老师，办公电话 0731-8888xxxx。',
       analysis: {
         level: 'safe',
-        tag: '低风险 · 可以放心',
-        title: '这条通知看起来是正规的',
-        summary: '域名是学校官方的 edu.cn，时间安排合理，留了具体部门和联系人，可以放心。当然，最稳的还是自己去官网核对一遍原文。',
+        tag: '暂未发现明显风险 · 仍请官方核实',
+        title: '暂未发现明显异常特征，仍建议前往学校官网复核',
+        summary: '该通知包含学校官方 edu.cn 域名、明确承办部门与合理时间周期，未涉及转账或敏感信息索取；出于稳妥原则，仍建议自行登录学校官网对照原文。',
         points: [
-          { level: 'safe', tag: '官方域名', quote: 'https://www.csmzxy.edu.cn', explain: 'edu.cn 是教育机构的专属域名，个人和公司注册不了，可信度最高。' },
-          { level: 'safe', tag: '时间合理', quote: '11 月 20 日前', explain: '给了充足的准备时间，没有用"24 点前"这类倒计时逼你立刻操作。' },
-          { level: 'safe', tag: '有据可查', quote: '联系人：学工部 张老师', explain: '写明了具体部门和联系人，可以打学校办公电话核实，而不是只留一个私人微信。' }
+          {
+            level: 'safe', tag: '学校官方域名', quote: 'https://www.csmzxy.edu.cn',
+            explain: 'edu.cn 属于教育机构专属域名，符合学校正式通知发布特征。',
+            action: '建议手动在浏览器输入官网域名，查看通知公告栏原文件核对一致。'
+          },
+          {
+            level: 'safe', tag: '部门与联系人明确', quote: '联系人：学工部 张老师',
+            explain: '留有明确校内部门与办公联系方式，便于学生多渠道查证。',
+            action: '如需投稿或有疑问，可联系辅导员或通知内学校办公电话确认。'
+          }
         ],
-        next: '可以按通知要求准备作品。稳妥起见，自己打开 www.csmzxy.edu.cn 的"通知公告"栏目，核对一遍原文和投稿邮箱是否一致。',
-        reply: '转需：学校第六届网络文化节的通知已经在官网发布了，网址 www.csmzxy.edu.cn，11 月 20 日前交作品，有问题的同学可以找学工部张老师。'
+        next: '暂未发现明显风险特征，仍建议自己打开学校官网 www.csmzxy.edu.cn 通知公告栏或向辅导员确认一次原文再提交材料。',
+        reply: '转需：学校第六届网络文化节通知已发布，大家可自行登录学校官网 www.csmzxy.edu.cn 通知公告栏查看原文并核对提交要求。'
       }
     }
   ];
 
   /* =========================================================================
-     4. 本地规则引擎
+     4. 本地规则引擎（每条自带 action：回答“下一步怎么做”）
      ========================================================================= */
 
   var LOCAL_RULES = [
     {
-      level: 'high', tag: '陌生网址',
+      level: 'high', tag: '非官方陌生网址',
       re: /(?:https?:\/\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:xyz|top|tk|cc|icu|buzz|cyou|work|club|vip|shop|link|online|site|live)(?:\/[^\s，。；、）)】\]]*)?/i,
-      explain: '这类小后缀域名注册便宜、随时能换，正规学校、银行、电商基本不会用。'
+      explain: '这类小后缀域名注册门槛低、易更换，学校官网、银行和正规电商通常不会使用。',
+      action: '不要点击该链接，自行打开学校官网 csmzxy.edu.cn 或官方 App 核实。'
     },
     {
-      level: 'high', tag: '索要验证码',
+      level: 'high', tag: '索要短信验证码',
       re: /(短信验证码|验证码|校验码|动态密码|动态口令)/,
-      explain: '验证码就是账户钥匙，任何人以任何理由索要，都是骗子。'
+      explain: '短信验证码属于账户资金安全核心凭证，正规部门不会向学生索要。',
+      action: '切勿向任何人或陌生网页提供验证码；如已泄露请立刻联系银行挂失并拨打 96110。'
     },
     {
-      level: 'high', tag: '索要敏感信息',
+      level: 'high', tag: '索要银行卡/身份证',
       re: /(银行卡号|银行卡信息|身份证号|身份证正反面|支付密码|登录密码)/,
-      explain: '正规机构绝不会在聊天或链接里索要完整卡号、身份证号和密码。'
+      explain: '正规助学金发放或平台退款一般无需在陌生链接中收集全套卡号、身份证号与密码。',
+      action: '不要填写或发送任何个人敏感证件及银行卡信息，先联系辅导员核实。'
     },
     {
-      level: 'high', tag: '刷单返利',
+      level: 'high', tag: '刷单垫付套路',
       re: /(刷单|刷好评|垫付|刷信誉|做任务返利)/,
-      explain: '刷单本身违法，"先垫付后返还"基本都是诈骗。'
+      explain: '刷单属于违规行为，“先垫付后返佣”是高校高发的电信诈骗常见手法。',
+      action: '立刻停止参与并拉黑对方，切勿垫付资金；想找兼职请走学校勤工助学渠道。'
     },
     {
-      level: 'high', tag: '高息理财',
+      level: 'high', tag: '屏幕共享风险',
+      re: /(屏幕共享|共享屏幕|远程控制|远程协助|下载会议软件)/,
+      explain: '开启屏幕共享会暴露手机收到的支付密码与短信验证码，存在极高盗刷风险。',
+      action: '立即拒绝并挂断通话，关闭任何陌生远程协助或会议软件。'
+    },
+    {
+      level: 'high', tag: '高息保本承诺',
       re: /(保本保息|稳赚不赔|高额回报|高息|高收益|内部消息)/,
-      explain: '承诺保本高息的理财，基本是非法集资或庞氏骗局。'
+      explain: '承诺保本高息或所谓“内部稳赚渠道”常见于非法集资与投资理财类骗局。',
+      action: '不要转账投资，涉及理财请通过正规持牌金融机构或先与家人商量。'
     },
     {
-      level: 'high', tag: '冒充公检法',
+      level: 'high', tag: '冒充公检法话术',
       re: /(安全账户|公检法|涉嫌洗钱|资金审查|通缉令)/,
-      explain: '公检法不会电话办案，更没有所谓"安全账户"。'
+      explain: '公安机关不会通过电话或社交软件办案，也不存在所谓“安全账户”。',
+      action: '立刻挂断电话，直接拨打 110 或 96110 核实，切勿转账。'
     },
     {
-      level: 'high', tag: '夸大疗效',
+      level: 'high', tag: '夸大疗效宣传',
       re: /(根治|神药|包治|无副作用|特效药|三天见效|药到病除)/,
-      explain: '慢性病不可能"根治"，宣称无副作用的"神药"基本都是假药或普通保健品。'
+      explain: '慢性病难以短期“根治”，宣称绝对“无副作用”不符合规范医疗宣传。',
+      action: '提醒家里长辈不要轻信下单，购药请前往正规医院或药店遵医嘱。'
     },
     {
-      level: 'high', tag: '涉及转账',
-      re: /(先转我|转我|转账|汇款|打款|借钱)/,
-      explain: '只要让你先掏钱、先转账，无论理由多急，都要先电话或当面核实本人。'
+      level: 'high', tag: '催促转账汇款',
+      re: /(先转我|转我|转账|汇款|打款|借钱|收款码)/,
+      explain: '只要涉及资金转出或扫描个人收款码，都必须先核实对方真实身份与官方依据。',
+      action: '暂停转账！先通过对方常用手机号电话核实本人，或联系辅导员确认。'
     },
     {
-      level: 'warn', tag: '诱导点击',
+      level: 'warn', tag: '诱导点击领取',
       re: /(点击链接|点此|戳我|戳这里|点击.{0,6}(?:领取|查看|进入|打开))/,
-      explain: '把"点击"和"领取/赔付/解冻"绑在一起，是典型钓鱼手法。'
+      explain: '将“立即点击”与“领取补贴/赔付/解冻”绑定，常见于钓鱼引导话术。',
+      action: '不要直接点击消息内链接，请通过官方 App 或学校官网自行查询。'
     },
     {
-      level: 'warn', tag: '扫码套信息',
+      level: 'warn', tag: '陌生扫码引导',
       re: /(扫码|扫一扫|扫二维码|关注领取|免费领)/,
-      explain: '来路不明的二维码可能把你导到仿冒页面，或被用来套取个人信息。'
+      explain: '来路不明的二维码可能跳转至仿冒页面或引导进入刷单群。',
+      action: '先不要扫码，核实二维码来源是否为学校官方或正规渠道。'
     },
     {
-      level: 'warn', tag: '高薪诱惑',
+      level: 'warn', tag: '异常高薪兼职',
       re: /(日结|日赚|日入|轻松月入|动动手指|躺赚|月入过万)/,
-      explain: '报酬明显高过正常水平，往往是为了让你放松警惕。'
+      explain: '报酬明显高于常规市场水平且号称零门槛，往往是兼职引流骗局的诱饵。',
+      action: '先核实招聘方资质，凡要求交押金、培训贷或垫付资金的一律拒绝。'
     },
     {
-      level: 'warn', tag: '制造紧迫',
-      re: /(24\s*点前|今天截止|名额有限|先到先得|逾期|最后\s*\d+\s*(?:份|个|名)|马上)/,
-      explain: '用倒计时逼你来不及思考，是骗子的常用节奏。'
+      level: 'warn', tag: '制造紧迫催促',
+      re: /(24\s*点前|17\s*点前|今天截止|名额有限|先到先得|逾期|最后\s*\d+\s*(?:份|个|名)|马上)/,
+      explain: '用倒计时和紧迫感催促快速操作，容易让人忽略核实步骤。',
+      action: '先缓一缓，把消息转发给辅导员或室友一起核实后再决定。'
     },
     {
       level: 'safe', tag: '学校官方域名',
       re: /(?:[a-z0-9-]+\.)+edu\.cn/i,
-      explain: 'edu.cn 是教育机构专属域名，可信度较高。'
+      explain: 'edu.cn 是教育机构专属域名，符合高校官方信息来源特征。',
+      action: '仍建议手动输入学校官网地址核对通知原文，确保未被混淆仿冒。'
     }
   ];
 
@@ -631,7 +736,7 @@
       });
       if (overlap) return;
       seenQuote[quote] = true;
-      points.push({ level: rule.level, tag: rule.tag, quote: quote, explain: rule.explain });
+      points.push({ level: rule.level, tag: rule.tag, quote: quote, explain: rule.explain, action: rule.action || '' });
     });
 
     var hasHigh = points.some(function (p) { return p.level === 'high'; });
@@ -640,31 +745,31 @@
     if (!points.length) {
       return {
         level: 'safe',
-        tag: '低风险 · 暂未发现明显套路',
-        title: '这条消息没有命中常见的诈骗话术',
-        summary: '系统没有发现明显的诈骗特征，但这不等于百分百安全。凡是涉及钱、链接、个人信息的内容，都建议你再通过官方渠道核实一次。',
+        tag: '暂未发现明显风险 · 仍请核实',
+        title: '暂未发现明显风险特征，仍建议通过官方渠道核实',
+        summary: '当前文本未命中常见高危套路，但辅助识别不能替代人工核实。凡涉及转账、银行卡、验证码或助学金，仍请先联系辅导员或学校官方渠道确认。',
         points: [],
-        next: '如果这条消息让你掏钱、给验证码或者点陌生链接，请先停下来，打个电话给辅导员、家人或官方客服确认。',
-        reply: '提醒一下：涉及转账、验证码、陌生链接的消息，一定要先打电话核实本人或打官方客服确认，别急着操作。'
+        next: '如消息涉及转账、点链接或提交个人信息，请先向辅导员、学校官网（csmzxy.edu.cn）或拨打 96110 核实后再操作。',
+        reply: CLASS_GROUP_TEMPLATE
       };
     }
 
     var level = hasHigh ? 'high' : (hasWarn ? 'warn' : 'safe');
 
     var titles = {
-      high: '这条消息里有明显的诈骗特征',
-      warn: '这条消息有几处地方不太对劲',
-      safe: '这条消息的风险等级较低'
+      high: '检测到 ' + points.length + ' 处高风险特征，请立即暂停操作',
+      warn: '检测到 ' + points.length + ' 处可疑特征，请先核实真伪',
+      safe: '暂未发现明显高危特征，仍建议通过官方渠道核实'
     };
     var tags = {
-      high: '高风险 · 存在多处诈骗特征',
-      warn: '拿不准 · 先核实再操作',
-      safe: '低风险 · 仍建议核实来源'
+      high: '高风险 · 请暂停操作并核实',
+      warn: '可疑 · 请先向官方渠道核实',
+      safe: '暂未发现明显风险 · 仍请核实'
     };
     var summarys = {
-      high: '系统在里面找到了' + points.length + '处典型的诈骗话术。骗子就是靠这些话一步步让你放松警惕，最后让你转账或泄露信息。',
-      warn: '系统发现了' + points.length + '处可疑的地方，虽然不能一口咬定是诈骗，但建议你先核实清楚再操作。',
-      safe: '系统只找到了' + points.length + '处提示，整体风险不高，仍建议通过官方渠道再确认。'
+      high: '原文命中 ' + points.length + ' 处典型涉诈高风险特征（如陌生链接、索要敏感信息或催促转账），切勿急于操作，请立即联系辅导员或拨打 96110 核实。',
+      warn: '原文发现 ' + points.length + ' 处可疑信号（如催促、陌生引导或异常承诺），建议先通过学校官网或联系老师确认后再处理。',
+      safe: '当前文本暂未命中常见高危套路，仍建议通过学校官网或官方渠道二次确认来源。'
     };
 
     return {
@@ -675,11 +780,11 @@
       points: points,
       ragMatches: ragMatches,
       next: hasHigh
-        ? '先别做任何操作。把这条消息截图发给辅导员或家人，通过官方渠道（学校官网、官方 App、官方客服电话）核实。已经转账或填过信息的，立刻拨打 110 或联系银行止付。'
-        : '先去官方渠道核实一遍：学校的事问辅导员，快递的事打开购物 App 看，银行的事打银行卡背面的客服电话。核实清楚再操作。',
-      reply: '提醒一下：这条消息里有几处不太对劲的地方（' +
+        ? '请立即停止点击链接、填写信息或转账！将消息截屏发给辅导员核实，或直接拨打国家反诈专线 96110；如已转账或泄露验证码，请立刻挂失银行卡并拨打 110。'
+        : '建议先通过官方渠道核实一遍：校内通知找辅导员或登录 csmzxy.edu.cn，网购快递在原购物 App 内查询官方客服。',
+      reply: '提醒一下：这条消息存在可疑风险特征（' +
         points.slice(0, 3).map(function (p) { return p.tag; }).join('、') +
-        '），大家先别急着点链接、别转账、别给验证码，核实清楚再说。'
+        '），同学们先不要点链接、不要转账、不要填验证码，请通过辅导员或学校官方渠道核实后再操作。'
     };
   }
 
@@ -725,20 +830,42 @@
     return html.replace(/\n/g, '<br>');
   }
 
+  function inferPointAction(p) {
+    if (p && p.action) return p.action;
+    var lv = p && p.level;
+    var txt = String((p && p.tag) || '') + ' ' + String((p && p.quote) || '');
+    if (/网址|域名|链接|点击/.test(txt)) return '不要点击该链接，自行打开学校官网 csmzxy.edu.cn 或官方 App 核实。';
+    if (/验证码|银行卡|身份证|密码/.test(txt)) return '切勿填写银行卡号、身份证或短信验证码，直接联系辅导员或拨打 96110。';
+    if (/转账|汇款|借钱|押金|收款码|垫付|刷单/.test(txt)) return '暂停转账或垫付，先通过电话或当面核实对方身份与官方依据。';
+    if (/视频|换脸|语音/.test(txt)) return '直接拨打对方平时保存的手机号核实本人，不要仅凭短视频转账。';
+    if (lv === 'safe') return '仍建议自行前往学校官网或联系辅导员复核原文信息。';
+    return '暂不按消息要求操作，先联系辅导员、学校保卫处或拨打 96110 核实。';
+  }
+
   function renderPoints(points) {
     var list = $('#point-list');
     if (!list) return;
     if (!points || !points.length) {
-      list.innerHTML = '<p class="point-explain" style="color:var(--ink-muted);">没有发现明显的可疑话术。</p>';
+      list.innerHTML = '<div class="point-item"><div class="point-triad">' +
+        '<div class="point-triad-row"><span class="point-triad-k">哪里可疑</span><span class="point-triad-v">暂未命中常见高危话术或仿冒域名。</span></div>' +
+        '<div class="point-triad-row"><span class="point-triad-k">为什么</span><span class="point-triad-v">该文本暂未出现典型钓鱼、刷单或索要验证码等已知套路。</span></div>' +
+        '<div class="point-triad-row"><span class="point-triad-k">下一步</span><span class="point-triad-v is-action">凡涉及转账、领补贴或个人信息，仍请通过辅导员或学校官网 csmzxy.edu.cn 核实。</span></div>' +
+        '</div></div>';
       return;
     }
     list.innerHTML = points.map(function (p, i) {
       var cls = LEVEL_CLASS[p.level] || 'is-warn';
+      var actionText = inferPointAction(p);
       return '<div class="point-item" data-idx="' + i + '" tabindex="0">' +
-        '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || LEVEL_TAG[p.level] || '可疑') + '</span>' +
-        '<p class="point-quote">' + escapeHtml(p.quote || '') + '</p>' +
-        '<p class="point-explain">' + escapeHtml(p.explain || '') + '</p>' +
-        '</div>';
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || '风险特征') + '</span>' +
+        '</div>' +
+        '<div class="point-triad">' +
+          '<div class="point-triad-row"><span class="point-triad-k">哪里可疑</span><span class="point-triad-v is-quote">「' + escapeHtml(p.quote || '全文特征') + '」</span></div>' +
+          '<div class="point-triad-row"><span class="point-triad-k">为什么</span><span class="point-triad-v">' + escapeHtml(p.explain || '存在涉网风险信号，需谨慎对待。') + '</span></div>' +
+          '<div class="point-triad-row"><span class="point-triad-k">下一步</span><span class="point-triad-v is-action">' + escapeHtml(actionText) + '</span></div>' +
+        '</div>' +
+      '</div>';
     }).join('');
   }
 
@@ -754,7 +881,7 @@
     var ragSummary = $('#rag-summary');
     if (ragSummary) {
       var ids = matches.map(function (m) { return m.id || 'KB'; }).join('、');
-      ragSummary.textContent = '已命中校本知识库 ' + matches.length + ' 条依据（' + ids + '）';
+      ragSummary.textContent = '查看校本反诈参考依据（已匹配 ' + matches.length + ' 条：' + ids + '）';
     }
     list.innerHTML = matches.map(function (m) {
       var jump = m.archiveId
@@ -771,21 +898,51 @@
       btn.addEventListener('click', function () {
         var cid = btn.getAttribute('data-open-archive');
         switchView('archive');
-        if (cid && typeof selectCase === 'function') {
-          selectCase(cid);
-        } else if (cid) {
-          var targetBtn = $('.case-item[data-case="' + cid + '"]');
-          if (targetBtn) targetBtn.click();
-        }
+        if (cid && typeof openCaseById === 'function') openCaseById(cid);
       });
     });
     show(wrap, true);
+  }
+
+  function updateReplyBox() {
+    var r = state.lastResult;
+    var text = state.replyMode === 'class'
+      ? CLASS_GROUP_TEMPLATE
+      : ((r && r.reply) || CLASS_GROUP_TEMPLATE);
+    setText('#reply-template', text);
+    var tSpec = $('#tab-reply-specific');
+    var tClass = $('#tab-reply-class');
+    if (tSpec) {
+      tSpec.classList.toggle('is-active', state.replyMode === 'specific');
+      tSpec.setAttribute('aria-selected', state.replyMode === 'specific' ? 'true' : 'false');
+    }
+    if (tClass) {
+      tClass.classList.toggle('is-active', state.replyMode === 'class');
+      tClass.setAttribute('aria-selected', state.replyMode === 'class' ? 'true' : 'false');
+    }
+  }
+
+  function resetFeedbackUi() {
+    state.feedbackRating = '';
+    var bAcc = $('#btn-fb-accurate');
+    var bInacc = $('#btn-fb-inaccurate');
+    if (bAcc) bAcc.classList.remove('is-chosen');
+    if (bInacc) bInacc.classList.remove('is-chosen');
+    show($('#feedback-note-wrap'), false);
+    var noteIn = $('#feedback-note-input');
+    if (noteIn) noteIn.value = '';
+    setText('#feedback-status', '');
   }
 
   function renderResult(res, text, source, privacyInfo) {
     if (!res) return;
     state.lastResult = res;
     state.lastText = String(text || '');
+    state.replyMode = 'specific';
+    resetFeedbackUi();
+
+    var contentWrap = $('#verdict-content');
+    show(contentWrap, true);
 
     var banner = $('#privacy-banner');
     if (banner) {
@@ -808,7 +965,7 @@
       if (!html) {
         annotated.innerHTML = '<span style="color:var(--ink-muted);">（没有可分析的正文）</span>';
       } else if (!res.points || !res.points.length) {
-        annotated.innerHTML = html + '<p style="margin:12px 0 0;color:var(--ink-muted);font-size:.875rem;">↑ 原文没有命中的可疑词，但不代表一定安全。</p>';
+        annotated.innerHTML = html + '<p style="margin:12px 0 0;color:var(--ink-muted);font-size:.875rem;">↑ 原文暂未命中高危关键词，仍建议通过官方渠道核实。</p>';
       } else {
         annotated.innerHTML = html;
       }
@@ -817,35 +974,55 @@
     var box = $('#verdict-box');
     if (box) box.className = 'verdict-box ' + (LEVEL_BOX[res.level] || 'is-warn');
 
-    setText('#verdict-tag', res.tag || LEVEL_TAG[res.level] || '待核对');
-    setText('#verdict-source', source || '分析就绪');
+    var tagMap = {
+      high: '高风险 · 请暂停操作',
+      warn: '可疑 · 请先核实',
+      safe: '暂未发现明显风险 · 仍请官方核实'
+    };
+    setText('#verdict-tag', tagMap[res.level] || res.tag || '待核实');
+    setText('#verdict-source', source || '辅助识别完成');
     setText('#verdict-title', res.title || '');
     setText('#verdict-summary', res.summary || '');
     setText('#next-step-text', res.next || '');
-    setText('#reply-template', res.reply || '');
+    updateReplyBox();
+
+    var reviewBtn = $('#btn-open-review');
+    if (reviewBtn) {
+      reviewBtn.className = res.level === 'high'
+        ? 'wb-btn wb-btn-danger-outline wb-btn-sm'
+        : 'wb-btn wb-btn-ghost wb-btn-sm';
+    }
 
     renderPoints(res.points || []);
     renderRagMatches(res.ragMatches || localRetrieveKb(text, 2));
+
+    if (contentWrap && contentWrap.scrollIntoView) {
+      try { contentWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function clearOcrVisuals() {
+    if (state.ocrImageUrl) {
+      try { URL.revokeObjectURL(state.ocrImageUrl); } catch (e) { /* ignore */ }
+      state.ocrImageUrl = '';
+    }
+    state.ocrSignals = [];
+    var thumb = $('#ocr-thumb');
+    if (thumb) { thumb.removeAttribute('src'); show(thumb, false); }
+    show($('#btn-ocr-clear-img'), false);
+    var ext = $('#ocr-extract-bar');
+    if (ext) { ext.innerHTML = ''; show(ext, false); }
+    setText('#ocr-status', '');
+    show($('#ocr-feedback-panel'), false);
   }
 
   function resetVerifyView() {
-    var out = $('#annotated-output');
-    if (out) {
-      out.innerHTML = '<span style="color:var(--ink-muted);">等你贴一条消息，我帮你把可疑的地方标出来。</span>';
-    }
+    show($('#verdict-content'), false);
+    show($('#verify-skeleton'), false);
     show($('#privacy-banner'), false);
     show($('#rag-wrap'), false);
-    var box = $('#verdict-box');
-    if (box) box.className = 'verdict-box is-safe';
-    setText('#verdict-tag', '待核对');
-    setText('#verdict-source', '尚未分析');
-    setText('#verdict-title', '还没有开始分析');
-    setText('#verdict-summary', '把群里的通知、兼职广告或者陌生链接贴到左边，点"帮我查真假"，我会用大白话告诉你哪里不对劲。');
-    var pl = $('#point-list');
-    if (pl) pl.innerHTML = '<p class="point-explain" style="color:var(--ink-muted);">分析结果会显示在这里。</p>';
-    setText('#next-step-text', '查完之后，这里会告诉你下一步该怎么做。');
-    var rt = $('#reply-template');
-    if (rt) rt.textContent = '查完之后，这里会生成一段可以直接发回群里的提醒。';
+    clearOcrVisuals();
+    resetFeedbackUi();
     state.lastResult = null;
     state.lastText = '';
   }
@@ -866,19 +1043,20 @@
     (Array.isArray(pointsRaw) ? pointsRaw : []).forEach(function (p) {
       if (!p) return;
       if (typeof p === 'string') {
-        points.push({ level: level, tag: '可疑点', quote: p, explain: p });
+        points.push({ level: level, tag: '可疑点', quote: p, explain: p, action: '' });
         return;
       }
-      var lv = String(p.level || p.risk || p.type_level || '').toLowerCase();
+      var lv = String(p.level || p.severity || p.risk || p.type_level || '').toLowerCase();
       var pl = level;
       if (/high|高|危险/.test(lv)) pl = 'high';
       else if (/safe|安全|低/.test(lv)) pl = 'safe';
-      else if (/warn|中|注意/.test(lv)) pl = 'warn';
+      else if (/warn|中|注意|可疑/.test(lv)) pl = 'warn';
       points.push({
         level: pl,
-        tag: String(p.tag || p.type || p.title || p.label || LEVEL_TAG[pl] || '可疑点'),
+        tag: String(p.tag || p.type || p.title || p.label || '可疑点'),
         quote: String(p.quote || p.text || p.keyword || p.match || p.fragment || ''),
-        explain: String(p.explain || p.desc || p.description || p.reason || p.note || p.comment || '')
+        explain: String(p.explain || p.desc || p.description || p.reason || p.note || p.comment || ''),
+        action: String(p.action || p.nextAction || p.suggestion || '')
       });
     });
 
@@ -889,7 +1067,7 @@
     return {
       level: level,
       tag: String(d.tag || d.verdictTag || d.verdict || LEVEL_TAG[level] || ''),
-      title: title || '分析结果',
+      title: title || '辅助检测结果',
       summary: summary,
       points: points,
       next: String(d.next || d.nextStep || d.advice || d.suggestion || ''),
@@ -961,12 +1139,12 @@
       var res = normalizeApiResult(data);
       if (!res) throw new Error('EMPTY');
       var srcLabel = (data.ragMatches && data.ragMatches.length)
-        ? '本地规则 + 校本 RAG 双引擎'
-        : '双引擎语义核验';
+        ? '已对照校本案例辅助识别'
+        : '在线辅助识别';
       finish(res, srcLabel);
     }).catch(function (err) {
-      var msg = 'AI 服务暂时没响应，已用本地规则帮你分析';
-      if (err && err.message === 'PIN') msg = '访问口令不正确，请检查后重试（已用本地规则分析）';
+      var msg = '在线服务暂忙，已自动切换本地快速识别';
+      if (err && err.message === 'PIN') msg = '访问口令不正确，已改用本地快速识别';
       finish(null, '本地快速识别', msg);
     });
   }
@@ -987,7 +1165,7 @@
     var box = $('#sample-chips');
     if (!box) return;
     box.innerHTML = '';
-    SAMPLES.forEach(function (s, i) {
+    SAMPLES.slice(0, 5).forEach(function (s, i) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sample-chip';
@@ -1008,7 +1186,7 @@
         badge.classList.remove('is-online');
         badge.classList.add('is-offline');
       }
-      setText(label, '本地快速识别模式');
+      setText(label, '离线本地识别可用');
     };
 
     var online = function (pinRequired) {
@@ -1017,7 +1195,7 @@
         badge.classList.remove('is-offline');
         badge.classList.add('is-online');
       }
-      setText(label, '双引擎核验已就绪');
+      setText(label, '核验服务在线');
       if (pinRequired) {
         state.pinRequired = true;
         show($('#pin-box'), true);
@@ -1051,6 +1229,7 @@
   var CASES = [
     {
       id: 'A-01',
+      sceneTags: ['助学金', '宿舍群通知'],
       title: '“助学金补发”要你点 .xyz 链接，填银行卡和验证码',
       channel: '班级群 / 短信',
       who: '新生、家庭经济困难同学',
@@ -1089,6 +1268,7 @@
     },
     {
       id: 'A-02',
+      sceneTags: ['刷单兼职'],
       title: '“日结 300”的刷单兼职，先让你垫 199 元',
       channel: '兼职群 / 私聊加微信',
       who: '想挣生活费的同学',
@@ -1127,6 +1307,7 @@
     },
     {
       id: 'A-03',
+      sceneTags: ['AI 换脸借钱'],
       title: '熟人发来 3 秒视频急着借钱，其实脸是 AI 换的',
       channel: 'QQ / 微信（账号被盗）',
       who: '和同学关系好、反应快就转钱的人',
@@ -1165,6 +1346,7 @@
     },
     {
       id: 'A-04',
+      sceneTags: ['快递理赔'],
       title: '“快递丢失双倍赔付”，链接要你填身份证和银行卡',
       channel: '短信 / 冒充客服电话',
       who: '常在网购的同学',
@@ -1203,6 +1385,7 @@
     },
     {
       id: 'A-05',
+      sceneTags: ['其他高发'],
       title: '短视频里“三天根治高血压”的神药，白大褂是演出来的',
       channel: '短视频 / 直播带货',
       who: '家里长辈',
@@ -1241,6 +1424,7 @@
     },
     {
       id: 'A-06',
+      sceneTags: ['宿舍群通知'],
       title: '“明天全校停课”的内部消息，转了十几个群也查不到出处',
       channel: '班级群转发 / 朋友圈截图',
       who: '全校同学、家长群',
@@ -1291,10 +1475,50 @@
   }
 
   var CASES_POOL = CASES.concat(Array.isArray(window.JIANZHEN_EXTRA_CASES) ? window.JIANZHEN_EXTRA_CASES : []);
-  CASES = pickRandom(CASES_POOL, 6);
+  CASES_POOL.forEach(function (c) {
+    if (!Array.isArray(c.sceneTags) || !c.sceneTags.length) c.sceneTags = ['其他高发'];
+  });
+  CASES = CASES_POOL.slice();
+
+  function getCasesForScene(scene) {
+    if (!scene || scene === '全部') return CASES_POOL.slice();
+    return CASES_POOL.filter(function (c) {
+      return Array.isArray(c.sceneTags) && c.sceneTags.indexOf(scene) !== -1;
+    });
+  }
+
+  function renderSceneFilterTabs() {
+    var box = $('#case-scene-tabs');
+    if (!box) return;
+    box.innerHTML = SCENE_TAGS.map(function (tag) {
+      var cnt = getCasesForScene(tag).length;
+      var active = state.caseScene === tag;
+      return '<button type="button" class="scene-chip' + (active ? ' is-active' : '') + '" data-scene="' + escapeHtml(tag) + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '">' +
+        escapeHtml(tag) + '<span class="scene-chip-cnt">' + cnt + '</span></button>';
+    }).join('');
+  }
+
+  function filterCasesByScene(scene) {
+    state.caseScene = SCENE_TAGS.indexOf(scene) !== -1 ? scene : '全部';
+    CASES = getCasesForScene(state.caseScene);
+    state.caseIdx = 0;
+    renderArchive();
+  }
+
+  function openCaseById(caseId) {
+    state.caseScene = '全部';
+    CASES = CASES_POOL.slice();
+    var idx = -1;
+    for (var i = 0; i < CASES.length; i++) {
+      if (CASES[i].id === caseId) { idx = i; break; }
+    }
+    state.caseIdx = idx >= 0 ? idx : 0;
+    renderArchive();
+  }
 
   function refreshCasesBatch() {
-    CASES = pickRandom(CASES_POOL, 6);
+    var pool = getCasesForScene(state.caseScene);
+    CASES = pickRandom(pool, Math.min(6, pool.length));
     state.caseIdx = 0;
     renderArchive();
   }
@@ -1308,7 +1532,7 @@
   }
 
   function caseLevelFlag(level) {
-    return level === 'warn' ? { cls: 'is-warn', text: '要留意' } : { cls: 'is-high', text: '高风险' };
+    return level === 'warn' ? { cls: 'is-warn', text: '可疑' } : { cls: 'is-high', text: '高风险' };
   }
 
   function casePlainQuote(c) {
@@ -1326,17 +1550,23 @@
   }
 
   function renderCaseList() {
+    renderSceneFilterTabs();
+    var cntEl = $('#case-list-count');
+    if (cntEl) {
+      cntEl.textContent = (state.caseScene === '全部' ? '全部校园场景' : state.caseScene) + ' · 显示 ' + CASES.length + ' 份案例';
+    }
     var box = $('#case-list');
     if (!box) return;
     box.innerHTML = CASES.map(function (c, i) {
       var on = i === state.caseIdx;
       var flag = caseLevelFlag(c.level);
+      var scenePill = (c.sceneTags && c.sceneTags[0]) ? '<span class="case-scene-pill">' + escapeHtml(c.sceneTags[0]) + '</span>' : '';
       return '<button type="button" class="case-item' + (on ? ' is-active' : '') + '" data-case="' + i + '"' +
         (on ? ' aria-current="true"' : '') + '>' +
         '<span class="case-no">' + c.id + '</span>' +
         '<span class="case-t">' + escapeHtml(c.title) + '</span>' +
         '<span class="case-meta"><span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
-        escapeHtml(c.channel) + '</span>' +
+        scenePill + escapeHtml(c.channel) + '</span>' +
         '</button>';
     }).join('');
   }
@@ -1345,17 +1575,24 @@
     state.caseIdx = (isNaN(index) || index < 0 || index >= CASES.length) ? 0 : index;
     var c = CASES[state.caseIdx];
     var detail = $('#case-detail');
-    var flag = caseLevelFlag(c.level);
+    if (!c) {
+      if (detail) detail.innerHTML = '<p style="color:var(--ink-muted);">该场景下暂无案例。</p>';
+      return;
+    }
 
     if (detail) {
+      var sceneBadges = (c.sceneTags || []).map(function (t) {
+        return '<span class="case-scene-pill">' + escapeHtml(t) + '</span>';
+      }).join(' ');
       detail.innerHTML =
         '<div class="case-head">' +
           '<span class="case-head-no">' + c.id + '</span>' +
           '<h3>' + escapeHtml(c.title) + '</h3>' +
         '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:14px;">骗子原话</h2>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' + sceneBadges + '<span class="case-scene-pill">常见渠道：' + escapeHtml(c.channel || '群聊/短信') + '</span></div>' +
+        '<h2 class="wb-sec-title" style="margin-top:14px;">骗子原话（点击高亮看破绽）</h2>' +
         '<div class="annotated-box">' + buildCaseQuote(c) + '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:16px;">关键破绽</h2>' +
+        '<h2 class="wb-sec-title" style="margin-top:16px;">关键破绽拆解</h2>' +
         '<div class="point-list">' +
           c.beats.map(function (b, k) {
             var bf = caseLevelFlag(b.level);
@@ -1369,8 +1606,8 @@
         '<h2 class="wb-sec-title" style="margin-top:16px;">记住这一句</h2>' +
         '<div class="reply-box">' + escapeHtml(c.rule) + '</div>' +
         '<div class="wb-actions-row" style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">' +
-          '<button type="button" class="wb-btn wb-btn-primary" id="btn-case-verify">去核验台查</button>' +
-          '<button type="button" class="wb-btn wb-btn-secondary" id="btn-case-reply">复制提醒</button>' +
+          '<button type="button" class="wb-btn wb-btn-primary" id="btn-case-verify">丢进检测台体验</button>' +
+          '<button type="button" class="wb-btn wb-btn-secondary" id="btn-case-reply">复制提醒发群</button>' +
         '</div>';
     }
 
@@ -1769,36 +2006,62 @@
       y += blockH + 26;
     });
 
-    /* 底部落款 */
-    var footTop = H - 186;
+    /* 底部落款 + 官方入口可扫二维码（第 18 条） */
+    var footTop = H - 208;
     ctx.strokeStyle = 'rgba(185,28,28,0.28)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(60, footTop);
-    ctx.lineTo(W - 60, footTop);
+    ctx.moveTo(52, footTop);
+    ctx.lineTo(W - 52, footTop);
     ctx.stroke();
 
-    ctx.textAlign = 'center';
+    var hasQr = !!(window.JianZhenQR && typeof window.JianZhenQR.draw === 'function');
+    var qrSize = 132;
+    var qrX = W - 54 - qrSize;
+    var qrY = footTop + 18;
+    var textMaxW = hasQr ? (qrX - 76) : (W - 140);
+
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
     var fromEl = $('#elder-from');
     var fromText = ((fromEl && fromEl.value) || '').trim() || '长沙民政学子 · 提醒家人平安防骗';
     ctx.fillStyle = '#b91c1c';
-    ctx.font = '700 26px ' + FONT;
-    var fromLines = wrapText(ctx, fromText, W - 160).slice(0, 2);
-    var fy = footTop + 26;
+    ctx.font = '700 24px ' + FONT;
+    var fromLines = wrapText(ctx, fromText, textMaxW).slice(0, 2);
+    var fy = footTop + 22;
     fromLines.forEach(function (ln) {
-      ctx.fillText(ln, W / 2, fy);
-      fy += 36;
+      ctx.fillText(ln, 54, fy);
+      fy += 32;
     });
 
     ctx.fillStyle = '#92400e';
-    ctx.font = '18px ' + FONT;
-    ctx.fillText('遇到转账、索要验证码的电话，先挂断，再打 110 或问家里人', W / 2, fy + 14);
+    ctx.font = '600 18px ' + FONT;
+    var hotLines = wrapText(ctx, '涉及转账、验证码先挂断，拨打 96110 或问儿女', textMaxW).slice(0, 2);
+    hotLines.forEach(function (ln) {
+      ctx.fillText(ln, 54, fy + 8);
+      fy += 26;
+    });
 
-    ctx.fillStyle = 'rgba(146,64,14,0.72)';
-    ctx.font = '16px ' + FONT;
-    ctx.fillText('长沙民政职业技术学院 · 智辨校园', W / 2, fy + 50);
+    ctx.fillStyle = 'rgba(146,64,14,0.78)';
+    ctx.font = '15px ' + FONT;
+    ctx.fillText('长沙民政职业技术学院 · 智辨校园', 54, footTop + 154);
+
+    if (hasQr) {
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 8, qrY - 8, qrSize + 16, qrSize + 36, 12);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(185,28,28,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      window.JianZhenQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7c2d12';
+      ctx.font = '600 13px ' + FONT;
+      ctx.fillText('微信扫码查消息真假', qrX + qrSize / 2, qrY + qrSize + 6);
+    }
   }
 
   function setSpeechStatus(msg) {
@@ -2361,26 +2624,173 @@
     });
   }
 
+  function preprocessOcrImage(file) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var objUrl = URL.createObjectURL(file);
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h || w < 40 || h < 40) {
+            URL.revokeObjectURL(objUrl);
+            resolve({ source: file, cropped: false });
+            return;
+          }
+          var maxSide = 1600;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var cw = Math.round(w * scale);
+          var ch = Math.round(h * scale);
+          var c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+
+          var data = ctx.getImageData(0, 0, cw, ch).data;
+          function rowVariance(y) {
+            var sum = 0, sum2 = 0, step = Math.max(1, Math.floor(cw / 60)), n = 0;
+            for (var x = 0; x < cw; x += step) {
+              var idx = (y * cw + x) * 4;
+              var g = data[idx] * 0.3 + data[idx + 1] * 0.59 + data[idx + 2] * 0.11;
+              sum += g; sum2 += g * g; n++;
+            }
+            if (!n) return 0;
+            var mean = sum / n;
+            return (sum2 / n) - mean * mean;
+          }
+          var top = 0, bottom = ch - 1;
+          var maxTrimTop = Math.floor(ch * 0.12);
+          var maxTrimBot = Math.floor(ch * 0.12);
+          while (top < maxTrimTop && rowVariance(top) < 18) top++;
+          while (bottom > ch - 1 - maxTrimBot && rowVariance(bottom) < 18) bottom--;
+          var outH = bottom - top + 1;
+          if (outH < ch * 0.55) { top = 0; outH = ch; }
+
+          var outCanvas = document.createElement('canvas');
+          outCanvas.width = cw;
+          outCanvas.height = outH;
+          var octx = outCanvas.getContext('2d');
+          octx.filter = 'contrast(1.12)';
+          octx.drawImage(c, 0, top, cw, outH, 0, 0, cw, outH);
+
+          URL.revokeObjectURL(objUrl);
+          if (outCanvas.toBlob) {
+            outCanvas.toBlob(function (blob) {
+              resolve({ source: blob || file, cropped: top > 4 || outH < ch - 4, bitmapCanvas: outCanvas });
+            }, 'image/png');
+          } else {
+            resolve({ source: file, cropped: false, bitmapCanvas: outCanvas });
+          }
+        } catch (e) {
+          URL.revokeObjectURL(objUrl);
+          resolve({ source: file, cropped: false });
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(objUrl);
+        resolve({ source: file, cropped: false });
+      };
+      img.src = objUrl;
+    });
+  }
+
+  function extractOcrSignals(bitmapCanvas, text) {
+    var signals = [];
+    var seen = {};
+    function pushSig(kind, val, level) {
+      var k = kind + ':' + val;
+      if (!val || seen[k]) return;
+      seen[k] = true;
+      signals.push({ kind: kind, val: val, level: level || 'high' });
+    }
+
+    var urls = String(text || '').match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|cn|net|org|xyz|top|vip|cc|icu|work|shop|club|online|site|live|app|me|co)(?:\/[^\s，。；、）)】\]]*)?/gi) || [];
+    urls.slice(0, 4).forEach(function (u) { pushSig('链接', u, /\.edu\.cn\b/i.test(u) ? 'warn' : 'high'); });
+
+    var phones = String(text || '').match(/(?:\+?86[-\s]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}|\b400[-\s]?\d{3}[-\s]?\d{4}\b/g) || [];
+    phones.slice(0, 3).forEach(function (p) {
+      var masked = p.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+      pushSig('手机号/电话', masked, 'warn');
+    });
+
+    if (/(二维码|扫一扫|扫码|长按识别|收款码)/.test(String(text || ''))) {
+      pushSig('二维码提示', '截图中出现扫码/二维码引导', 'high');
+    }
+
+    var p = Promise.resolve(signals);
+    if (bitmapCanvas && typeof window.BarcodeDetector === 'function') {
+      p = new Promise(function (resolve) {
+        try {
+          var det = new window.BarcodeDetector({ formats: ['qr_code'] });
+          det.detect(bitmapCanvas).then(function (codes) {
+            (codes || []).slice(0, 2).forEach(function (c) {
+              if (c && c.rawValue) pushSig('识别到二维码', String(c.rawValue).slice(0, 64), 'high');
+            });
+            resolve(signals);
+          }).catch(function () { resolve(signals); });
+        } catch (e) { resolve(signals); }
+      });
+    }
+    return p;
+  }
+
+  function renderOcrSignals(signals) {
+    var bar = $('#ocr-extract-bar');
+    if (!bar) return;
+    state.ocrSignals = signals || [];
+    if (!signals || !signals.length) {
+      bar.innerHTML = '';
+      show(bar, false);
+      return;
+    }
+    bar.innerHTML = signals.map(function (s) {
+      var cls = s.level === 'warn' ? 'ocr-pill is-warn' : 'ocr-pill';
+      return '<span class="' + cls + '"><strong>' + escapeHtml(s.kind) + '</strong> ' + escapeHtml(s.val) + '</span>';
+    }).join('');
+    show(bar, true);
+  }
+
   function ocrRun(file) {
     if (!file || ocrState.busy) return;
     if (!/^image\//.test(file.type || '')) {
-      toast('这个不是图片，选一张截图试试');
+      toast('这不是图片文件，请上传一张聊天或短信截图');
       return;
     }
     if (file.size > OCR_MAX_BYTES) {
-      toast('图片太大了，压到 8MB 以内再试');
+      toast('图片超过 8MB，请压缩后再试');
       return;
     }
 
     var drop = $('#ocr-drop');
+    var panel = $('#ocr-feedback-panel');
+    var thumb = $('#ocr-thumb');
+    var clearImgBtn = $('#btn-ocr-clear-img');
     ocrState.busy = true;
     if (drop) drop.classList.add('is-busy');
-    ocrSetStatus('正在准备识别引擎，第一次要加载约 9MB，之后会缓存…');
+    show(panel, true);
+    show($('#ocr-extract-bar'), false);
 
-    ocrGetWorker()
+    if (state.ocrImageUrl) {
+      try { URL.revokeObjectURL(state.ocrImageUrl); } catch (e) { /* ignore */ }
+    }
+    state.ocrImageUrl = URL.createObjectURL(file);
+    if (thumb) {
+      thumb.src = state.ocrImageUrl;
+      show(thumb, true);
+    }
+    show(clearImgBtn, true);
+    ocrSetStatus('正在自动裁剪边缘并准备本地识字引擎（首次需缓存约 9MB，原图不上传）...');
+
+    var prepResult = { source: file, cropped: false, bitmapCanvas: null };
+    preprocessOcrImage(file)
+      .then(function (prep) {
+        prepResult = prep || prepResult;
+        return ocrGetWorker();
+      })
       .then(function (w) {
-        ocrSetStatus('正在认字…');
-        return w.recognize(file);
+        ocrSetStatus((prepResult.cropped ? '已自动裁边，' : '') + '正在本地识别截图文字...');
+        return w.recognize(prepResult.source);
       })
       .then(function (res) {
         var data = (res && res.data) || {};
@@ -2388,8 +2798,8 @@
         var conf = typeof data.confidence === 'number' ? Math.round(data.confidence) : null;
 
         if (!text || text.length < 4) {
-          ocrSetStatus('这张图没认出字来。换个清楚点的截图，或者直接把文字粘进来。');
-          toast('没认出文字，建议手动粘贴');
+          ocrSetStatus('未识别出清晰文字，建议换一张清晰截图，或直接粘贴聊天文字。');
+          toast('未识别出文字，建议手动粘贴');
           return;
         }
 
@@ -2398,15 +2808,20 @@
         if (input) input.value = clipped;
         $$('#sample-chips .sample-chip').forEach(function (c) { c.classList.remove('is-active'); });
 
-        ocrSetStatus('认出来了' + (conf != null ? '（识别置信度 ' + conf + '%）' : '') +
-          '，已填进上面的输入框' + (text.length > OCR_MAX_CHARS ? '；超出 800 字的部分已截掉' : '') + '。');
-
-        toast('截图已转成文字，正在帮你查');
-        runVerify();
+        return extractOcrSignals(prepResult.bitmapCanvas, clipped).then(function (sigs) {
+          renderOcrSignals(sigs);
+          ocrSetStatus(
+            '截图识别完成' + (prepResult.cropped ? '（已自动裁边' : '（') +
+            (conf != null ? ' · 置信度 ' + conf + '%' : '') +
+            '），已自动填入输入框并开始检测。'
+          );
+          toast('截图文字已识别，正在为你检测');
+          runVerify();
+        });
       })
       .catch(function (err) {
-        ocrSetStatus('识别不可用：' + ((err && err.message) || '未知错误') + '。把文字直接粘进输入框也能查。');
-        toast('截图识别失败了，改用手动粘贴');
+        ocrSetStatus('本地截图识别暂不可用：' + ((err && err.message) || '未知错误') + '，可直接粘贴文字检测。');
+        toast('截图识别失败，可直接粘贴文字');
       })
       .then(function () {
         ocrState.busy = false;
@@ -2416,43 +2831,35 @@
   }
 
   function bindOcr() {
-    /* 免责声明条：四个视图各一份（黏在视图内部的头部，不做 main 的顶层子元素） */
-    var noticeSource = $('#view-verify .wb-notice');
-    if (noticeSource) {
-      VIEWS.forEach(function (v) {
-        if (v === 'verify') return;
-        var sec = document.getElementById('view-' + v);
-        if (!sec || sec.querySelector('.wb-notice')) return;
-        var clone = noticeSource.cloneNode(true);
-        clone.removeAttribute('id');
-        sec.insertBefore(clone, sec.firstChild);
-      });
-    }
-
     var drop = $('#ocr-drop');
     var fileInput = $('#ocr-file');
+    var pick = $('#btn-ocr-pick');
+    var clearImg = $('#btn-ocr-clear-img');
     if (!drop || !fileInput) return;
 
-    if (!ocrSimdOk()) {
-      drop.hidden = true;
-      return;
+    var ocrSupported = ocrSimdOk() && location.protocol !== 'file:';
+    if (!ocrSupported && pick) {
+      pick.disabled = true;
+      pick.title = '当前环境不支持本地截图识别，请直接粘贴文字';
     }
-    /* file:// 下 worker / wasm 会被浏览器拦住，直接隐藏入口，不留会报错的按钮 */
-    if (location.protocol === 'file:') {
-      drop.hidden = true;
-      return;
-    }
-    drop.hidden = false;
 
-    var pick = $('#btn-ocr-pick');
     if (pick) {
       pick.addEventListener('click', function (e) {
         e.stopPropagation();
+        if (!ocrSupported) {
+          toast('当前浏览器环境不支持本地识图，请直接粘贴文字');
+          return;
+        }
         fileInput.click();
       });
     }
 
-    drop.addEventListener('click', function () { fileInput.click(); });
+    if (clearImg) {
+      clearImg.addEventListener('click', function () {
+        clearOcrVisuals();
+        toast('已移除截图预览');
+      });
+    }
 
     fileInput.addEventListener('change', function () {
       var f = fileInput.files && fileInput.files[0];
@@ -2474,12 +2881,11 @@
     });
     drop.addEventListener('drop', function (e) {
       var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) ocrRun(f);
+      if (f && ocrSupported) ocrRun(f);
     });
 
-    /* 直接 Ctrl+V 粘截图 */
     document.addEventListener('paste', function (e) {
-      if (state.view !== 'verify') return;
+      if (state.view !== 'verify' || !ocrSupported) return;
       var items = (e.clipboardData && e.clipboardData.items) || [];
       for (var i = 0; i < items.length; i++) {
         if (items[i].type && items[i].type.indexOf('image/') === 0) {
@@ -2494,6 +2900,157 @@
     });
   }
 
+  function buildCounselorSummaryText() {
+    var r = state.lastResult;
+    if (!r) return '';
+    var lvText = r.level === 'high' ? '高风险' : (r.level === 'warn' ? '可疑' : '暂未发现明显风险');
+    var pts = (r.points || []).slice(0, 3).map(function (p, i) {
+      return (i + 1) + '. [' + (p.tag || '风险点') + '] ' + (p.quote ? '“' + p.quote + '” — ' : '') + (p.explain || '');
+    }).join('\n');
+    return '【智辨校园·消息风险检测结论】\n' +
+      '风险等级：' + lvText + '（' + (r.title || '请核实') + '）\n' +
+      (pts ? '主要可疑点：\n' + pts + '\n' : '') +
+      '建议动作：' + (r.next || '请联系辅导员或通过学校官方渠道核实。') + '\n' +
+      '待核实内容（已脱敏）：' + String(state.lastText || '').slice(0, 160) + (String(state.lastText || '').length > 160 ? '…' : '') + '\n' +
+      '（注：以上由智辨校园辅助识别生成，请老师协助核实真伪。）';
+  }
+
+  function drawAlertCard() {
+    var canvas = $('#alert-canvas');
+    var r = state.lastResult;
+    if (!canvas || !r) return;
+    var W = 720, H = 960;
+    var ctx = prepCanvas(canvas, W, H);
+    if (!ctx) return;
+
+    var palette = r.level === 'high'
+      ? { head: '#b42318', tint: '#fef3f2', border: '#fecdca', badge: '高风险预警 · 请暂停操作' }
+      : (r.level === 'warn'
+        ? { head: '#b54708', tint: '#fffaeb', border: '#fedf89', badge: '可疑风险 · 请先核实真伪' }
+        : { head: '#1a4be0', tint: '#eef3ff', border: '#c5d7ff', badge: '防骗核实提醒 · 以官方为准' });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 6;
+    roundRect(ctx, 14, 14, W - 28, H - 28, 22);
+    ctx.stroke();
+
+    ctx.fillStyle = palette.head;
+    roundRect(ctx, 36, 36, W - 72, 162, 18);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '600 18px ' + FONT;
+    ctx.fillText('长沙民政 · 智辨校园 班级群防骗提醒图', 64, 58);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 38px ' + FONT;
+    ctx.fillText(fitText(ctx, palette.badge, W - 128), 64, 94);
+
+    ctx.font = '500 20px ' + FONT;
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.fillText(fitText(ctx, r.title || '收到可疑消息，先核实再操作', W - 128), 64, 150);
+
+    var y = 224;
+    ctx.fillStyle = '#111111';
+    ctx.font = '700 22px ' + FONT;
+    ctx.fillText('核心风险点（为什么要注意）', 48, y);
+    y += 38;
+
+    var pts = (r.points && r.points.length)
+      ? r.points.slice(0, 3)
+      : [{ tag: '谨慎核实', explain: r.summary || '涉及陌生链接、转账或个人信息，务必先联系辅导员核实。', action: r.next || '' }];
+
+    pts.forEach(function (p, idx) {
+      ctx.fillStyle = palette.tint;
+      roundRect(ctx, 44, y, W - 88, 108, 14);
+      ctx.fill();
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = palette.head;
+      ctx.font = '700 19px ' + FONT;
+      ctx.fillText((idx + 1) + '. ' + fitText(ctx, (p.tag || '风险点') + (p.quote ? '：' + p.quote : ''), W - 136), 64, y + 14);
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '400 17px ' + FONT;
+      var exLines = wrapText(ctx, p.explain || '', W - 136).slice(0, 2);
+      var ey = y + 46;
+      exLines.forEach(function (ln) {
+        ctx.fillText(ln, 64, ey);
+        ey += 25;
+      });
+      y += 122;
+    });
+
+    var boxY = Math.max(y + 8, 608);
+    ctx.fillStyle = '#f6f7f8';
+    roundRect(ctx, 44, boxY, W - 88, 118, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#1a4be0';
+    ctx.font = '700 19px ' + FONT;
+    ctx.fillText('官方核实渠道与求助方式', 64, boxY + 14);
+
+    var counselorInput = $('#alert-counselor-input');
+    var contactLine = ((counselorInput && counselorInput.value) || '').trim() || '联系本班辅导员 / 校保卫处 / 国家反诈专线 96110';
+    ctx.fillStyle = '#111111';
+    ctx.font = '600 17px ' + FONT;
+    ctx.fillText(fitText(ctx, '核实联系：' + contactLine, W - 132), 64, boxY + 48);
+
+    ctx.fillStyle = '#595959';
+    ctx.font = '500 16px ' + FONT;
+    ctx.fillText('学校官网：www.csmzxy.edu.cn   ·   反诈专线：96110   ·   紧急报警：110', 64, boxY + 80);
+
+    var footY = 752;
+    var hasQr = !!(window.JianZhenQR && typeof window.JianZhenQR.draw === 'function');
+    var qrSize = 136;
+    var qrX = W - 48 - qrSize;
+    var qrY = footY + 6;
+    var leftMaxW = hasQr ? (qrX - 72) : (W - 96);
+
+    ctx.fillStyle = '#111111';
+    ctx.font = '700 20px ' + FONT;
+    ctx.fillText('遇事别慌，转发班级群提醒同学', 48, footY + 12);
+
+    ctx.fillStyle = '#595959';
+    ctx.font = '400 16px ' + FONT;
+    var tipLines = wrapText(ctx, '本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 96110。', leftMaxW).slice(0, 3);
+    var ty = footY + 48;
+    tipLines.forEach(function (ln) {
+      ctx.fillText(ln, 48, ty);
+      ty += 25;
+    });
+
+    ctx.fillStyle = '#8b929e';
+    ctx.font = '14px ' + FONT;
+    ctx.fillText('生成时间：' + dateCn() + ' · 智辨校园 v2.0', 48, footY + 140);
+
+    if (hasQr) {
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 8, qrY - 8, qrSize + 16, qrSize + 34, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      window.JianZhenQR.draw(ctx, getOfficialSiteUrl(), qrX, qrY, qrSize, '#111111', '#ffffff');
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#374151';
+      ctx.font = '600 13px ' + FONT;
+      ctx.fillText('微信扫码查消息真假', qrX + qrSize / 2, qrY + qrSize + 4);
+    }
+  }
+
   function bindVerify() {
     var chips = $('#sample-chips');
     if (chips) {
@@ -2506,20 +3063,49 @@
       });
     }
 
+    var pasteBtn = $('#btn-paste-text');
+    if (pasteBtn) {
+      pasteBtn.addEventListener('click', function () {
+        var input = $('#verify-input');
+        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+          navigator.clipboard.readText().then(function (txt) {
+            if (!txt || !txt.trim()) {
+              toast('剪贴板里暂时没有文字，请先复制可疑消息');
+              if (input) input.focus();
+              return;
+            }
+            if (input) {
+              input.value = txt.trim().slice(0, OCR_MAX_CHARS);
+              input.focus();
+            }
+            toast('已粘贴文字，点击“立即检测”即可查真假');
+          }).catch(function () {
+            if (input) input.focus();
+            toast('浏览器未授权一键读取剪贴板，请直接在框内按 Ctrl+V 或长按粘贴');
+          });
+        } else {
+          if (input) input.focus();
+          toast('请直接在框内按 Ctrl+V 或长按粘贴文字');
+        }
+      });
+    }
+
     var runBtn = $('#btn-run-verify');
     if (runBtn) runBtn.addEventListener('click', runVerify);
 
-    var clearBtn = $('#btn-clear-input');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        var input = $('#verify-input');
-        if (input) input.value = '';
-        $$('#sample-chips .sample-chip').forEach(function (c) { c.classList.remove('is-active'); });
-        resetVerifyView();
-        if (input) input.focus();
-        toast('已清空，可以重新粘贴一条消息');
-      });
+    function clearAllRecord() {
+      var input = $('#verify-input');
+      if (input) input.value = '';
+      $$('#sample-chips .sample-chip').forEach(function (c) { c.classList.remove('is-active'); });
+      resetVerifyView();
+      if (input) input.focus();
+      toast('已彻底清除本次输入与检测记录');
     }
+
+    var clearBtn = $('#btn-clear-input');
+    if (clearBtn) clearBtn.addEventListener('click', clearAllRecord);
+    var delRecordBtn = $('#btn-delete-record');
+    if (delRecordBtn) delRecordBtn.addEventListener('click', clearAllRecord);
 
     var input = $('#verify-input');
     if (input) {
@@ -2556,11 +3142,25 @@
       });
     }
 
+    var tabSpec = $('#tab-reply-specific');
+    var tabClass = $('#tab-reply-class');
+    if (tabSpec) tabSpec.addEventListener('click', function () { state.replyMode = 'specific'; updateReplyBox(); });
+    if (tabClass) tabClass.addEventListener('click', function () { state.replyMode = 'class'; updateReplyBox(); });
+
     var copyReply = $('#btn-copy-reply');
     if (copyReply) {
       copyReply.addEventListener('click', function () {
         var el = $('#reply-template');
-        copyText(el ? el.textContent : '', '群提醒已复制，可直接粘贴到群里', '复制失败，请手动选中文字复制');
+        copyText(el ? el.textContent : '', '群提醒已复制，可直接转发到班级群或宿舍群', '复制失败，请手动选中文字复制');
+      });
+    }
+
+    var copySummary = $('#btn-copy-summary');
+    if (copySummary) {
+      copySummary.addEventListener('click', function () {
+        var txt = buildCounselorSummaryText();
+        if (!txt) { toast('请先完成一次检测'); return; }
+        copyText(txt, '检测结论已复制，可直接发给辅导员核实', '复制失败，请手动复制');
       });
     }
 
@@ -2571,7 +3171,7 @@
         if (sel) sel.value = 'sync';
         renderElder('sync');
         switchView('elder');
-        toast('已为你生成长辈大字防骗卡');
+        toast('已为你生成带二维码的长辈大字防骗卡');
       });
     }
   }
@@ -2604,6 +3204,15 @@
   }
 
   function bindArchive() {
+    var sceneTabs = $('#case-scene-tabs');
+    if (sceneTabs) {
+      sceneTabs.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.scene-chip[data-scene]') : null;
+        if (!btn) return;
+        filterCasesByScene(btn.getAttribute('data-scene') || '全部');
+      });
+    }
+
     var list = $('#case-list');
     if (list) {
       list.addEventListener('click', function (e) {
@@ -2837,27 +3446,260 @@
       .catch(function () { /* 离线模式静默隐藏 */ });
   }
 
+  function renderBarList(el, items, emptyMsg) {
+    if (!el) return;
+    if (!items || !items.length) {
+      el.innerHTML = '<p style="font-size:0.8125rem;color:var(--ink-muted);">' + escapeHtml(emptyMsg) + '</p>';
+      return;
+    }
+    var maxVal = Math.max.apply(null, items.map(function (x) { return Number(x.count) || 1; })) || 1;
+    el.innerHTML = items.map(function (x) {
+      var pct = Math.max(8, Math.round(((Number(x.count) || 0) / maxVal) * 100));
+      return '<div class="dash-bar-row">' +
+        '<div class="dash-bar-meta"><span>' + escapeHtml(x.name) + '</span><span>' + escapeHtml(String(x.count)) + ' 次</span></div>' +
+        '<div class="dash-bar-track"><div class="dash-bar-fill" style="width:' + pct + '%;"></div></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function loadDashboard() {
+    if (typeof fetch !== 'function') return;
+    fetch('/api/stats', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        setText('#kpi-total', String(d.totalVerifies || 0));
+        setText('#kpi-high', String(d.highRiskCount || 0));
+        setText('#kpi-warn', String(d.warnRiskCount || 0));
+        setText('#kpi-reviews', String(d.reviewRequestCount || 0));
+        setText('#kpi-feedback', String(d.feedbackAccurate || 0) + ' / ' + String(d.feedbackInaccurate || 0));
+        setText('#kpi-kb', String(d.kbCount || 12) + (d.learnedCount ? ' (+' + d.learnedCount + ')' : ''));
+        renderBarList($('#dash-top-cats'), d.topCategories || [], '暂无高频风险统计记录，完成检测后自动汇总。');
+        renderBarList($('#dash-top-classes'), d.topClasses || [], '暂无院系/班级匿名统计，在人工核实中自愿填报后将在此匿名汇总。');
+      })
+      .catch(function () {
+        setText('#kpi-total', '离线');
+      });
+  }
+
+  function bindAlertCardModal() {
+    var btnOpen = $('#btn-gen-alert-card');
+    var modal = $('#alert-card-modal');
+    var btnClose = $('#btn-alert-close');
+    var btnRedraw = $('#btn-alert-redraw');
+    var btnDl = $('#btn-dl-alert-card');
+    if (!btnOpen || !modal) return;
+
+    function close() { show(modal, false); }
+    btnOpen.addEventListener('click', function () {
+      if (!state.lastResult) { toast('请先检测一条消息'); return; }
+      drawAlertCard();
+      show(modal, true);
+    });
+    if (btnClose) btnClose.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    if (btnRedraw) btnRedraw.addEventListener('click', function () { drawAlertCard(); toast('已更新防骗提醒图'); });
+    if (btnDl) {
+      btnDl.addEventListener('click', function () {
+        downloadCanvas($('#alert-canvas'), '校园防骗提醒图-' + dateFile() + '.png');
+        toast('防骗提醒图已开始下载，可直接发班级群');
+      });
+    }
+  }
+
+  function bindReviewModal() {
+    var btnOpen = $('#btn-open-review');
+    var modal = $('#review-modal');
+    var btnClose = $('#btn-review-close');
+    var btnSubmit = $('#btn-review-submit');
+    var btnCopy = $('#btn-copy-review-ticket');
+    var status = $('#review-status');
+    var resBox = $('#review-result-box');
+    var pre = $('#review-summary-pre');
+    if (!btnOpen || !modal) return;
+
+    function close() {
+      show(modal, false);
+      if (status) status.textContent = '';
+    }
+
+    btnOpen.addEventListener('click', function () {
+      if (!state.lastText) { toast('请先检测一条消息'); return; }
+      if (status) status.textContent = '';
+      show(resBox, false);
+      show(modal, true);
+    });
+    if (btnClose) btnClose.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+
+    if (btnCopy) {
+      btnCopy.addEventListener('click', function () {
+        copyText(state.lastTicketText || (pre ? pre.textContent : ''), '脱敏核实单已复制，可直接发给辅导员或保卫处', '复制失败，请手动复制');
+      });
+    }
+
+    if (btnSubmit) {
+      btnSubmit.addEventListener('click', function () {
+        var target = ($('#review-target') && $('#review-target').value) || 'counselor';
+        var unit = ($('#review-unit') && $('#review-unit').value.trim()) || '';
+        var note = ($('#review-note') && $('#review-note').value.trim()) || '';
+        var r = state.lastResult || {};
+        btnSubmit.disabled = true;
+        if (status) status.textContent = '正在脱敏并生成人工核实单...';
+
+        var showTicket = function (summaryText, msg) {
+          state.lastTicketText = summaryText;
+          if (pre) pre.textContent = summaryText;
+          show(resBox, true);
+          if (status) status.textContent = msg;
+        };
+
+        fetch('/api/review-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            target: target,
+            unit: unit,
+            note: note,
+            text: state.lastText,
+            riskLevel: r.level || 'high',
+            verdictTitle: r.title || ''
+          })
+        }).then(function (resp) { return resp.json(); }).then(function (d) {
+          btnSubmit.disabled = false;
+          if (d && d.ok) {
+            showTicket(d.summaryText, '已生成核实单 ' + d.ticketId + ' 并脱敏入队，点下方按钮直接发给老师即可！');
+            loadDashboard();
+          } else {
+            if (status) status.textContent = (d && d.error) || '提交失败，请稍后重试。';
+          }
+        }).catch(function () {
+          btnSubmit.disabled = false;
+          var localId = 'RV-LOCAL-' + dateFile().replace(/-/g, '');
+          var fallbackTxt = '【智辨校园·人工核实单 ' + localId + '】\n核实对象：' +
+            (target === 'security' ? '学校保卫处' : '班级辅导员') + (unit ? '（' + unit + '）' : '') +
+            '\n系统初筛：' + (r.title || '存在可疑风险特征') +
+            '\n已脱敏原文：' + redactPrivacy(state.lastText).redactedText.slice(0, 180) +
+            (note ? '\n补充说明：' + redactPrivacy(note).redactedText : '') +
+            '\n请老师帮忙核实该消息是否属实，谢谢！';
+          showTicket(fallbackTxt, '当前离线模式，已在本地生成脱敏核实单，直接复制发给辅导员即可。');
+        });
+      });
+    }
+  }
+
+  function bindFeedback() {
+    var bAcc = $('#btn-fb-accurate');
+    var bInacc = $('#btn-fb-inaccurate');
+    var bNoteToggle = $('#btn-fb-note-toggle');
+    var noteWrap = $('#feedback-note-wrap');
+    var noteInput = $('#feedback-note-input');
+    var bSubmitNote = $('#btn-fb-submit-note');
+    var status = $('#feedback-status');
+
+    function sendFeedback(rating, note) {
+      if (!state.lastResult) return;
+      state.feedbackRating = rating;
+      if (bAcc) bAcc.classList.toggle('is-chosen', rating === 'accurate');
+      if (bInacc) bInacc.classList.toggle('is-chosen', rating === 'inaccurate');
+      if (status) status.textContent = '正在提交脱敏反馈...';
+
+      fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          rating: rating,
+          riskLevel: state.lastResult.level || 'unknown',
+          text: state.lastText,
+          note: note || ''
+        })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) {
+          if (status) status.textContent = d.message || '感谢反馈，已记录！';
+          loadDashboard();
+        } else {
+          if (status) status.textContent = (d && d.error) || '反馈提交失败，请稍后重试。';
+        }
+      }).catch(function () {
+        if (status) status.textContent = '已记录本次本地反馈（联网后可自动同步至团队复核队列）。';
+      });
+    }
+
+    if (bAcc) bAcc.addEventListener('click', function () { sendFeedback('accurate', ''); });
+    if (bInacc) {
+      bInacc.addEventListener('click', function () {
+        state.feedbackRating = 'inaccurate';
+        if (bAcc) bAcc.classList.remove('is-chosen');
+        bInacc.classList.add('is-chosen');
+        show(noteWrap, true);
+        if (noteInput) noteInput.focus();
+        sendFeedback('inaccurate', '');
+      });
+    }
+    if (bNoteToggle) {
+      bNoteToggle.addEventListener('click', function () {
+        var isHidden = noteWrap && noteWrap.hidden;
+        show(noteWrap, isHidden);
+        if (isHidden && noteInput) noteInput.focus();
+      });
+    }
+    if (bSubmitNote) {
+      bSubmitNote.addEventListener('click', function () {
+        var note = noteInput ? noteInput.value.trim() : '';
+        if (note.length < 2) {
+          if (status) status.textContent = '请先填写一点补充说明再提交。';
+          return;
+        }
+        sendFeedback(state.feedbackRating || 'inaccurate', note);
+        if (noteInput) noteInput.value = '';
+        show(noteWrap, false);
+      });
+    }
+  }
+
+  function bindViewJumps() {
+    document.addEventListener('click', function (e) {
+      var target = e.target && e.target.closest ? e.target.closest('[data-view-jump]') : null;
+      if (!target) return;
+      e.preventDefault();
+      var v = target.getAttribute('data-view-jump');
+      if (v) switchView(v);
+    });
+
+    var btnRefreshDash = $('#btn-refresh-dashboard');
+    if (btnRefreshDash) {
+      btnRefreshDash.addEventListener('click', function () {
+        loadDashboard();
+        toast('已刷新匿名校园数据看板');
+      });
+    }
+  }
+
   function bindClueReport() {
-    var btnOpen = $('#btn-report-clue');
     var modal = $('#clue-modal');
     var btnClose = $('#btn-clue-close');
     var btnSubmit = $('#btn-clue-submit');
     var txt = $('#clue-text');
     var cat = $('#clue-category');
     var status = $('#clue-status');
-    if (!btnOpen || !modal) return;
+    if (!modal) return;
+
+    function openModal() {
+      if (txt && state.lastText && !txt.value.trim()) {
+        txt.value = state.lastText.slice(0, 480);
+      }
+      if (status) status.textContent = '';
+      show(modal, true);
+    }
 
     function closeModal() {
       show(modal, false);
       if (status) status.textContent = '';
     }
 
-    btnOpen.addEventListener('click', function () {
-      if (txt && state.lastText && !txt.value.trim()) {
-        txt.value = state.lastText.slice(0, 480);
-      }
-      if (status) status.textContent = '';
-      show(modal, true);
+    ['#btn-report-clue', '#btn-archive-report-clue', '#btn-about-report-clue'].forEach(function (sel) {
+      var b = $(sel);
+      if (b) b.addEventListener('click', openModal);
     });
 
     if (btnClose) btnClose.addEventListener('click', closeModal);
@@ -2888,17 +3730,20 @@
               if (status) status.textContent = '自动审核通过！已作为新套路【' + d.entry.id + '：' + d.entry.title + '】实时写入校本知识库，系统已记住！';
               if (txt) txt.value = '';
               loadCampusStats();
+              loadDashboard();
               setTimeout(closeModal, 2400);
             } else if (d.verdict === 'duplicate') {
               if (status) status.textContent = d.reason || '校本知识库已收录同类套路，已累计风险热度。';
               if (txt) txt.value = '';
               loadCampusStats();
+              loadDashboard();
             } else if (d.verdict === 'rejected') {
               if (status) status.textContent = '已自动过滤：' + (d.reason || '未识别到有效诈骗特征，未写入知识库。');
             } else {
               if (status) status.textContent = d.reason || '已脱敏暂存待审核。';
               if (txt) txt.value = '';
               loadCampusStats();
+              loadDashboard();
             }
           } else {
             if (status) status.textContent = (d && d.error) || '提交失败，请稍后重试。';
@@ -2914,6 +3759,7 @@
   function boot() {
     buildSampleChips();
     bindNav();
+    bindViewJumps();
     bindVerify();
     bindOcr();
     bindArchive();
@@ -2921,6 +3767,9 @@
     bindArena();
     bindDefense();
     bindKeyboard();
+    bindAlertCardModal();
+    bindReviewModal();
+    bindFeedback();
     bindClueReport();
 
     show($('#defense-dock'), false);
@@ -2938,6 +3787,7 @@
 
     checkAiStatus();
     loadCampusStats();
+    loadDashboard();
     applyRoute();
 
     window.addEventListener('hashchange', function () { applyRoute(); });

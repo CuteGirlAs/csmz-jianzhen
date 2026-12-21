@@ -71,13 +71,14 @@ LLM_MODEL=你的模型名称
 
 ```text
 csmz-jianzhen/
-├── index.html             # 项目展示首页
-├── workbench.html         # 智辨校园核心工作台（PC + 移动端自适应）
-├── workbench.css          # 样式系统
-├── workbench-app.js       # 前端本地规则引擎、OCR、测试与海报/证书生成
-├── data-bank.js           # 20 份案卷库与 50 道实训题库
+├── index.html             # 首屏直检主入口（v2.0，打开即可粘贴文字或上传截图）
+├── workbench.html         # 智辨校园统一工作台（与首页同源，兼容所有历史锚点）
+├── workbench.css          # 样式系统（纸白低噪 + 移动端/桌面端自适应）
+├── workbench-app.js       # 前端规则引擎、截图自动裁边 OCR、三问解读、提醒图与复核闭环
+├── qr-lite.js             # 零依赖离线 QR Code 编码器（用于防骗提醒图与长辈卡二维码）
+├── data-bank.js           # 20 份带校园场景标签案卷库与 50 道实训题库
 ├── knowledge-base.json    # 校本反诈本地 RAG 知识库
-├── server.mjs             # 零依赖 Node 后端（RAG、脱敏、限流、云端 TTS 与可选 LLM 代理）
+├── server.mjs             # 零依赖 Node 后端（RAG、脱敏、限流、反馈、人工复核与匿名看板）
 ├── .env.example           # 环境变量配置模板
 ├── vendor/                # 自托管字体与离线 WASM OCR 引擎（无外网依赖）
 └── docs/deploy-centos.md  # Linux / Nginx 生产部署指南
