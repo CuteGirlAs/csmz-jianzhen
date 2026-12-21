@@ -326,6 +326,7 @@
       if (state.arena.done) drawCert();
       else renderArena();
     }
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
 
   var sampleApplied = false;
@@ -848,10 +849,10 @@
     var list = $('#point-list');
     if (!list) return;
     if (!points || !points.length) {
-      list.innerHTML = '<div class="point-item"><div class="point-triad">' +
-        '<div class="point-triad-row"><span class="point-triad-k">哪里可疑</span><span class="point-triad-v">暂未命中常见高危话术或仿冒域名。</span></div>' +
-        '<div class="point-triad-row"><span class="point-triad-k">为什么</span><span class="point-triad-v">该文本暂未出现典型钓鱼、刷单或索要验证码等已知套路。</span></div>' +
-        '<div class="point-triad-row"><span class="point-triad-k">下一步</span><span class="point-triad-v is-action">凡涉及转账、领补贴或个人信息，仍请通过辅导员或学校官网 csmzxy.edu.cn 核实。</span></div>' +
+      list.innerHTML = '<div class="point-item"><div class="point-stack">' +
+        '<div class="point-stack-quote">暂未命中常见高危特征</div>' +
+        '<div class="point-stack-why">当前未发现典型仿冒域名、索要验证码或刷单话术。</div>' +
+        '<div class="point-stack-act">建议：涉及转账、助学金或敏感信息，仍请联系辅导员或官网核实。</div>' +
         '</div></div>';
       return;
     }
@@ -859,13 +860,13 @@
       var cls = LEVEL_CLASS[p.level] || 'is-warn';
       var actionText = inferPointAction(p);
       return '<div class="point-item" data-idx="' + i + '" tabindex="0">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' +
-          '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || '风险特征') + '</span>' +
-        '</div>' +
-        '<div class="point-triad">' +
-          '<div class="point-triad-row"><span class="point-triad-k">哪里可疑</span><span class="point-triad-v is-quote">「' + escapeHtml(p.quote || '全文特征') + '」</span></div>' +
-          '<div class="point-triad-row"><span class="point-triad-k">为什么</span><span class="point-triad-v">' + escapeHtml(p.explain || '存在涉网风险信号，需谨慎对待。') + '</span></div>' +
-          '<div class="point-triad-row"><span class="point-triad-k">下一步</span><span class="point-triad-v is-action">' + escapeHtml(actionText) + '</span></div>' +
+        '<div class="point-stack">' +
+          '<div class="point-stack-head">' +
+            '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || '可疑') + '</span>' +
+            '<span class="point-stack-quote">' + escapeHtml(p.quote || '全文特征') + '</span>' +
+          '</div>' +
+          '<div class="point-stack-why">' + escapeHtml(p.explain || '存在涉网风险信号，需谨慎核实。') + '</div>' +
+          '<div class="point-stack-act">建议：' + escapeHtml(actionText) + '</div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -991,18 +992,14 @@
     setText('#next-step-text', res.next || '');
     updateReplyBox();
 
-    var reviewBtn = $('#btn-open-review');
-    if (reviewBtn) {
-      reviewBtn.className = res.level === 'high'
-        ? 'wb-btn wb-btn-danger-outline wb-btn-sm'
-        : 'wb-btn wb-btn-ghost wb-btn-sm';
-    }
+    var moreMenu = $('#zen-more-menu');
+    if (moreMenu) moreMenu.removeAttribute('open');
 
     renderPoints(res.points || []);
     renderRagMatches(res.ragMatches || localRetrieveKb(text, 2));
 
     if (contentWrap && contentWrap.scrollIntoView) {
-      try { contentWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+      try { contentWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ }
     }
   }
 
@@ -1159,7 +1156,7 @@
         : '在线辅助识别';
       finish(res, srcLabel);
     }).catch(function (err) {
-      var msg = '在线服务暂忙，已自动切换本地快速识别';
+      var msg = '';
       if (err && err.message === 'PIN') msg = '访问口令不正确，已改用本地快速识别';
       finish(null, '本地快速识别', msg);
     });
@@ -1628,18 +1625,13 @@
       var flag = caseLevelFlag(c.level);
       var sceneLabel = (c.sceneTags && c.sceneTags[0]) ? c.sceneTags[0] : '高发案例';
       return '<button type="button" class="case-card" data-case="' + i + '">' +
-        '<div class="case-card-top">' +
-          '<span class="case-card-tags">' +
-            '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
-            '<span class="case-scene-pill">' + escapeHtml(sceneLabel) + '</span>' +
-          '</span>' +
-          '<span class="case-card-no">' + escapeHtml(c.id) + '</span>' +
+        '<div class="case-card-meta">' +
+          '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
+          '<span>' + escapeHtml(sceneLabel) + ' · ' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
         '</div>' +
-        '<h3 class="case-card-title">' + escapeHtml(c.title) + '</h3>' +
-        '<p class="case-card-rule">' + escapeHtml(c.rule || '') + '</p>' +
-        '<div class="case-card-foot">' +
-          '<span>' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
-          '<span class="case-card-go">看拆解 →</span>' +
+        '<div class="case-card-main">' +
+          '<h3 class="case-card-title">' + escapeHtml(c.title) + '</h3>' +
+          '<span class="case-card-chev" aria-hidden="true">›</span>' +
         '</div>' +
       '</button>';
     }).join('');
@@ -1662,37 +1654,44 @@
     }
 
     if (detail) {
-      var sceneBadges = (c.sceneTags || []).map(function (t) {
-        return '<span class="case-scene-pill">' + escapeHtml(t) + '</span>';
-      }).join(' ');
+      var metaText = (c.sceneTags || []).concat([c.channel || '群聊/短信']).filter(Boolean).join(' · ');
       var flag = caseLevelFlag(c.level);
       detail.innerHTML =
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<div class="reader-meta-line">' +
           '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
-          sceneBadges +
-          '<span class="case-scene-pill">' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
+          '<span>' + escapeHtml(metaText) + '</span>' +
         '</div>' +
         '<div class="case-head">' +
           '<h3>' + escapeHtml(c.title) + '</h3>' +
         '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:16px;">骗子原话（点高亮看破绽）</h2>' +
-        '<div class="annotated-box">' + buildCaseQuote(c) + '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:16px;">关键破绽</h2>' +
-        '<div class="point-list">' +
-          c.beats.map(function (b, k) {
-            var bf = caseLevelFlag(b.level);
-            return '<div class="point-item" data-beat="' + k + '">' +
-              '<span class="point-tag ' + bf.cls + '">' + escapeHtml(b.tag) + '</span>' +
-              '<span class="point-quote">' + escapeHtml(b.quote) + '</span>' +
-              '<span class="point-explain">' + escapeHtml(b.why) + '</span>' +
-            '</div>';
-          }).join('') +
+        '<div class="zen-section" style="margin-top:16px;">' +
+          '<div class="zen-section-head"><h2 class="zen-section-title">话术原文</h2><span class="zen-section-tip">点高亮看破绽</span></div>' +
+          '<div class="annotated-box">' + buildCaseQuote(c) + '</div>' +
         '</div>' +
-        '<h2 class="wb-sec-title" style="margin-top:16px;">记住这一句</h2>' +
-        '<div class="reply-box">' + escapeHtml(c.rule) + '</div>' +
-        '<div class="wb-actions-row" style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">' +
-          '<button type="button" class="wb-btn wb-btn-primary" id="btn-case-verify">丢进检测台试试</button>' +
-          '<button type="button" class="wb-btn wb-btn-secondary" id="btn-case-reply">复制提醒发群</button>' +
+        '<div class="zen-section" style="margin-top:16px;">' +
+          '<h2 class="zen-section-title">关键破绽</h2>' +
+          '<div class="point-list">' +
+            c.beats.map(function (b, k) {
+              var bf = caseLevelFlag(b.level);
+              return '<div class="point-item" data-beat="' + k + '">' +
+                '<div class="point-stack">' +
+                  '<div class="point-stack-head">' +
+                    '<span class="point-tag ' + bf.cls + '">' + escapeHtml(b.tag) + '</span>' +
+                    '<span class="point-stack-quote">' + escapeHtml(b.quote) + '</span>' +
+                  '</div>' +
+                  '<div class="point-stack-why">' + escapeHtml(b.why) + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="next-step-card" style="margin-top:16px;">' +
+          '<span class="next-step-label">记住这一句</span>' +
+          '<p class="next-step-body">' + escapeHtml(c.rule) + '</p>' +
+        '</div>' +
+        '<div class="wb-actions-row" style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">' +
+          '<button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-case-verify">丢进检测台试试</button>' +
+          '<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-case-reply">复制提醒发群</button>' +
         '</div>';
     }
 

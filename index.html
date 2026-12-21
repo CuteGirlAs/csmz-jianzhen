@@ -7,7 +7,7 @@
 <meta name="description" content="粘贴可疑消息或上传截图，快速识别校园涉网风险。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="workbench.css?v=20261221d">
+<link rel="stylesheet" href="workbench.css?v=20261221e">
 </head>
 <body class="v2-clean">
 
@@ -19,7 +19,7 @@
         <path d="M9.2 11.9l2 2 3.6-3.6"/>
       </svg>
       <span>智辨校园</span>
-      <i id="ai-status-badge" class="status-dot" title="核验服务状态" aria-hidden="true"><span id="ai-status-text" hidden>在线</span></i>
+      <i id="ai-status-badge" class="status-dot" hidden aria-hidden="true"><span id="ai-status-text" hidden>在线</span></i>
     </a>
 
     <nav class="clean-nav" aria-label="主导航">
@@ -46,7 +46,7 @@
           <input id="access-pin-input" class="wb-input" type="password" placeholder="输入访问口令">
         </div>
 
-        <textarea id="verify-input" class="zen-textarea" rows="4" placeholder="粘贴可疑群消息、短信或链接，或拖入 / Ctrl+V 聊天截图"></textarea>
+        <textarea id="verify-input" class="zen-textarea" rows="4" placeholder="粘贴可疑短信、群消息或陌生链接"></textarea>
 
         <div id="ocr-feedback-panel" class="ocr-feedback-panel" hidden>
           <div class="ocr-feedback-top">
@@ -86,15 +86,15 @@
         </div>
       </div>
 
-      <!-- 必留强安全提示：紧贴检测按钮下方，简洁单行 -->
-      <p class="zen-safety" role="note">
-        本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 <strong>96110</strong>。
-      </p>
-
       <!-- 常见骗局 5 个极简快捷标签 -->
       <div class="zen-chips-row" aria-label="常见场景示例">
         <div class="sample-chips" id="sample-chips"></div>
       </div>
+
+      <!-- 必留强安全提示 -->
+      <p class="zen-safety" role="note">
+        本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 <strong>96110</strong>。
+      </p>
     </div>
 
     <!-- 加载态 -->
@@ -118,24 +118,32 @@
         <p id="verdict-summary" class="verdict-summary"></p>
       </div>
 
-      <!-- 核心可执行动作 -->
-      <div class="zen-action-row">
+      <!-- 核心可执行动作：最多2个显眼按钮 + 折叠更多 -->
+      <div class="zen-action-bar">
         <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-gen-alert-card">生成提醒图</button>
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-summary">复制结论</button>
-        <button type="button" class="wb-btn wb-btn-danger-outline wb-btn-sm" id="btn-open-review">提交辅导员核实</button>
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-to-elder">转长辈卡</button>
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-delete-record">删除记录</button>
+        <details class="zen-more-menu" id="zen-more-menu">
+          <summary class="wb-btn wb-btn-ghost wb-btn-sm">更多 ▾</summary>
+          <div class="zen-more-pop">
+            <button type="button" class="zen-more-item is-risk" id="btn-open-review">提交辅导员 / 保卫处核实</button>
+            <button type="button" class="zen-more-item" id="btn-to-elder">转长辈防骗语音卡</button>
+            <button type="button" class="zen-more-item" id="btn-delete-record">删除本次记录</button>
+          </div>
+        </details>
       </div>
 
-      <!-- 原文高亮 -->
-      <div class="zen-block">
-        <h3 class="zen-block-title">原文标注</h3>
+      <!-- 原文标注（扁平单层） -->
+      <div class="zen-section">
+        <div class="zen-section-head">
+          <h3 class="zen-section-title">原文标注</h3>
+          <span class="zen-section-tip">点高亮看原因</span>
+        </div>
         <div id="annotated-output" class="annotated-box" aria-live="polite"></div>
       </div>
 
-      <!-- 每条风险三问拆解 -->
-      <div class="zen-block">
-        <h3 class="zen-block-title">风险拆解</h3>
+      <!-- 风险拆解（扁平分组列表） -->
+      <div class="zen-section">
+        <h3 class="zen-section-title">风险拆解</h3>
         <div id="point-list" class="point-list"></div>
       </div>
 
@@ -146,9 +154,9 @@
       </div>
 
       <!-- 班级群提醒模板 -->
-      <div class="zen-block">
+      <div class="zen-section">
         <div class="reply-head">
-          <h3 class="zen-block-title" style="margin:0;">发群提醒</h3>
+          <h3 class="zen-section-title" style="margin:0;">发群提醒</h3>
           <div class="seg-tabs" role="tablist">
             <button type="button" class="seg-tab is-active" id="tab-reply-specific" role="tab" aria-selected="true">本条提醒</button>
             <button type="button" class="seg-tab" id="tab-reply-class" role="tab" aria-selected="false">班级群模板</button>
@@ -206,7 +214,7 @@
 
       <div class="archive-foot-actions" id="archive-foot-actions">
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-expand-cases">展开全部 20 份</button>
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-shuffle-cases">换一批精选</button>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">换一批精选</button>
       </div>
     </div>
 
@@ -375,7 +383,7 @@
 <!-- 全站极简单行页脚 -->
 <footer class="clean-footer">
   <div class="clean-footer-inner">
-    <span>长沙民政职业技术学院 · 智辨校园 v2.2</span>
+    <span>长沙民政职业技术学院 · 智辨校园 v2.3</span>
     <span class="clean-footer-links">
       <button type="button" class="clean-foot-link" id="btn-enter-arena" data-view-jump="arena">防骗挑战</button>
       <span aria-hidden="true">·</span>
@@ -481,8 +489,8 @@
   </div>
 </div>
 
-<script src="qr-lite.js?v=20261221d" defer></script>
-<script src="data-bank.js?v=20261221d" defer></script>
-<script src="workbench-app.js?v=20261221d" defer></script>
+<script src="qr-lite.js?v=20261221e" defer></script>
+<script src="data-bank.js?v=20261221e" defer></script>
+<script src="workbench-app.js?v=20261221e" defer></script>
 </body>
 </html>
