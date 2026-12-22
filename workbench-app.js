@@ -4633,12 +4633,10 @@
     var orgList = $('#about-org-list');
     if (orgList) {
       orgList.innerHTML = nextLang === 'en'
-        ? '<li><strong>Institution</strong>: School of Software, Changsha Social Work College (Student Affairs / Campus Security Dept 0731-88272110)</li>' +
-          '<li><strong>Student Team</strong>: ZhiBian Campus Dev Team · 6th Cyber Culture Festival</li>' +
+        ? '<li><strong>Student Team</strong>: ZhiBian Campus Dev Team · 6th Cyber Culture Festival</li>' +
           '<li><strong>Roadmap</strong>: V1 Basic Check → <strong>V2.4 Bilingual & Campus Security Hotline (Current)</strong> → V3 Official Portal Integration</li>' +
           '<li><strong>Updated</strong>: 2026-12-22 · Contains AI-assisted content</li>'
-        : '<li><strong>指导单位</strong>：长沙民政职业技术学院软件学院（学工部 / 学校保卫部 0731-88272110）</li>' +
-          '<li><strong>学生团队</strong>：智辨校园研发团队 · 第六届网络文化节</li>' +
+        : '<li><strong>学生团队</strong>：智辨校园研发团队 · 第六届网络文化节</li>' +
           '<li><strong>版本路线</strong>：V1 基础检测 → <strong>V2.4 双语直检与校园保卫联防（当前）</strong> → V3 校级官网与公众号接入</li>' +
           '<li><strong>更新时间</strong>：2026-12-22 · 含 AI 辅助内容，按《标识办法》标注</li>';
     }
