@@ -4648,3 +4648,74 @@ body.v2-clean #verdict-content,
 body.v2-clean .zen-result-wrap {
   scroll-margin-top: 72px;
 }
+
+/* ==================== v2.4 中英文切换按钮（极简融入顶栏） ==================== */
+body.v2-clean .clean-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+body.v2-clean .lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+body.v2-clean .lang-toggle-btn:hover {
+  border-color: var(--accent, #1a4be0);
+  color: var(--accent, #1a4be0);
+  background: #f5f8ff;
+}
+
+body.v2-clean .lang-toggle-btn[aria-pressed="true"] {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  body.v2-clean .clean-header-inner {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  body.v2-clean .clean-header .wb-brand {
+    font-size: 0.84rem;
+    gap: 5px;
+  }
+  body.v2-clean .clean-header .wb-brand svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  body.v2-clean .clean-header-right {
+    gap: 4px;
+  }
+  body.v2-clean .clean-nav {
+    gap: 1px;
+  }
+  body.v2-clean .clean-nav .wb-nav-item {
+    height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 0.76rem !important;
+  }
+  body.v2-clean .lang-toggle-btn {
+    height: 26px;
+    padding: 0 7px;
+    font-size: 0.72rem;
+  }
+}

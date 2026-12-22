@@ -7,7 +7,7 @@
 <meta name="description" content="粘贴可疑消息或上传截图，快速识别校园涉网风险。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="workbench.css?v=20261221f">
+<link rel="stylesheet" href="workbench.css?v=20261222a">
 </head>
 <body class="v2-clean">
 
@@ -18,16 +18,19 @@
         <path d="M12 3l7 3v5.6c0 4.2-2.9 7.5-7 8.4-4.1-.9-7-4.2-7-8.4V6l7-3z"/>
         <path d="M9.2 11.9l2 2 3.6-3.6"/>
       </svg>
-      <span>智辨校园</span>
+      <span data-i18n="brand">智辨校园</span>
       <i id="ai-status-badge" class="status-dot" hidden aria-hidden="true"><span id="ai-status-text" hidden>在线</span></i>
     </a>
 
-    <nav class="clean-nav" aria-label="主导航">
-      <button type="button" class="wb-nav-item is-active" data-view="verify" aria-current="page">查消息</button>
-      <button type="button" class="wb-nav-item" data-view="archive">案例库</button>
-      <button type="button" class="wb-nav-item" data-view="elder">长辈卡</button>
-      <button type="button" class="wb-nav-item" data-view="about">关于</button>
-    </nav>
+    <div class="clean-header-right">
+      <nav class="clean-nav" aria-label="主导航">
+        <button type="button" class="wb-nav-item is-active" data-view="verify" data-i18n="nav_verify" aria-current="page">查消息</button>
+        <button type="button" class="wb-nav-item" data-view="archive" data-i18n="nav_archive">案例库</button>
+        <button type="button" class="wb-nav-item" data-view="elder" data-i18n="nav_elder">长辈卡</button>
+        <button type="button" class="wb-nav-item" data-view="about" data-i18n="nav_about">关于</button>
+      </nav>
+      <button type="button" class="lang-toggle-btn" id="btn-lang-toggle" aria-label="Switch to English" title="Switch language / 切换中英文">EN</button>
+    </div>
 
     <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-toggle-defense" aria-pressed="false" hidden>导播</button>
   </div>
@@ -39,14 +42,14 @@
   <section id="view-verify" class="wb-view is-active">
 
     <div class="zen-hero" id="hero-composer-shell">
-      <h1 class="zen-title">贴条消息，查查真假</h1>
+      <h1 class="zen-title" data-i18n="hero_title">贴条消息，查查真假</h1>
 
       <div class="zen-composer" id="ocr-drop">
         <div id="pin-box" class="pin-inline" hidden>
-          <input id="access-pin-input" class="wb-input" type="password" placeholder="输入访问口令">
+          <input id="access-pin-input" class="wb-input" type="password" placeholder="输入访问口令" data-i18n-placeholder="pin_placeholder">
         </div>
 
-        <textarea id="verify-input" class="zen-textarea" rows="4" placeholder="粘贴可疑短信、群消息或陌生链接"></textarea>
+        <textarea id="verify-input" class="zen-textarea" rows="4" placeholder="粘贴可疑短信、群消息或陌生链接" data-i18n-placeholder="input_placeholder"></textarea>
 
         <div id="ocr-feedback-panel" class="ocr-feedback-panel" hidden>
           <div class="ocr-feedback-top">
@@ -55,7 +58,7 @@
               <p class="ocr-status" id="ocr-status" aria-live="polite"></p>
               <div id="ocr-extract-bar" class="ocr-extract-bar" hidden></div>
             </div>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-ocr-clear-img" hidden>移除</button>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-ocr-clear-img" data-i18n="btn_remove" hidden>移除</button>
           </div>
         </div>
 
@@ -69,7 +72,7 @@
                 <rect x="8" y="2" width="8" height="4" rx="1"/>
                 <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
               </svg>
-              粘贴文字
+              <span data-i18n="btn_paste">粘贴文字</span>
             </button>
             <button type="button" class="zen-tool-btn" id="btn-ocr-pick">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -77,12 +80,12 @@
                 <path d="M3 15l4.5-4.5 3.5 3.5 3-3L21 16"/>
                 <circle cx="8.5" cy="9.5" r="1.2"/>
               </svg>
-              上传截图
+              <span data-i18n="btn_upload">上传截图</span>
             </button>
-            <button type="button" class="zen-tool-btn zen-clear-btn" id="btn-clear-input" hidden>清空</button>
+            <button type="button" class="zen-tool-btn zen-clear-btn" id="btn-clear-input" data-i18n="btn_clear" hidden>清空</button>
           </div>
 
-          <button type="button" class="wb-btn wb-btn-primary zen-submit-btn" id="btn-run-verify">立即检测</button>
+          <button type="button" class="wb-btn wb-btn-primary zen-submit-btn" id="btn-run-verify" data-i18n="btn_check">立即检测</button>
         </div>
       </div>
 
@@ -92,8 +95,8 @@
       </div>
 
       <!-- 必留强安全提示 -->
-      <p class="zen-safety" role="note">
-        本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 <strong>96110</strong>。
+      <p class="zen-safety" id="zen-safety-text" role="note">
+        本工具仅提供辅助识别参考，遇到可疑情况及时告知辅导员或拨打学校保卫部电话<strong>0731-88272110</strong>，天上不会掉馅饼，务必提高警惕。
       </p>
     </div>
 
@@ -120,14 +123,14 @@
 
       <!-- 核心可执行动作：最多2个显眼按钮 + 折叠更多 -->
       <div class="zen-action-bar">
-        <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-gen-alert-card">生成提醒图</button>
-        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-summary">复制结论</button>
+        <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-gen-alert-card" data-i18n="btn_alert_card">生成提醒图</button>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-summary" data-i18n="btn_copy_summary">复制结论</button>
         <details class="zen-more-menu" id="zen-more-menu">
-          <summary class="wb-btn wb-btn-ghost wb-btn-sm">更多 ▾</summary>
+          <summary class="wb-btn wb-btn-ghost wb-btn-sm" data-i18n="btn_more">更多 ▾</summary>
           <div class="zen-more-pop">
-            <button type="button" class="zen-more-item is-risk" id="btn-open-review">提交辅导员 / 保卫处核实</button>
-            <button type="button" class="zen-more-item" id="btn-to-elder">转长辈防骗语音卡</button>
-            <button type="button" class="zen-more-item" id="btn-delete-record">删除本次记录</button>
+            <button type="button" class="zen-more-item is-risk" id="btn-open-review" data-i18n="btn_submit_review">提交辅导员 / 保卫部核实</button>
+            <button type="button" class="zen-more-item" id="btn-to-elder" data-i18n="btn_to_elder">转长辈防骗语音卡</button>
+            <button type="button" class="zen-more-item" id="btn-delete-record" data-i18n="btn_delete_record">删除本次记录</button>
           </div>
         </details>
       </div>
@@ -135,60 +138,60 @@
       <!-- 原文标注（扁平单层） -->
       <div class="zen-section">
         <div class="zen-section-head">
-          <h3 class="zen-section-title">原文标注</h3>
-          <span class="zen-section-tip">点高亮看原因</span>
+          <h3 class="zen-section-title" data-i18n="sec_annotated">原文标注</h3>
+          <span class="zen-section-tip" data-i18n="sec_annotated_tip">点高亮看原因</span>
         </div>
         <div id="annotated-output" class="annotated-box" aria-live="polite"></div>
       </div>
 
       <!-- 风险拆解（扁平分组列表） -->
       <div class="zen-section">
-        <h3 class="zen-section-title">风险拆解</h3>
+        <h3 class="zen-section-title" data-i18n="sec_breakdown">风险拆解</h3>
         <div id="point-list" class="point-list"></div>
       </div>
 
       <!-- 下一步建议 -->
       <div class="next-step-card">
-        <span class="next-step-label">下一步</span>
+        <span class="next-step-label" data-i18n="sec_next_step">下一步</span>
         <p id="next-step-text" class="next-step-body"></p>
       </div>
 
       <!-- 班级群提醒模板 -->
       <div class="zen-section">
         <div class="reply-head">
-          <h3 class="zen-section-title" style="margin:0;">发群提醒</h3>
+          <h3 class="zen-section-title" style="margin:0;" data-i18n="sec_group_reply">发群提醒</h3>
           <div class="seg-tabs" role="tablist">
-            <button type="button" class="seg-tab is-active" id="tab-reply-specific" role="tab" aria-selected="true">本条提醒</button>
-            <button type="button" class="seg-tab" id="tab-reply-class" role="tab" aria-selected="false">班级群模板</button>
+            <button type="button" class="seg-tab is-active" id="tab-reply-specific" role="tab" aria-selected="true" data-i18n="tab_reply_specific">本条提醒</button>
+            <button type="button" class="seg-tab" id="tab-reply-class" role="tab" aria-selected="false" data-i18n="tab_reply_class">班级群模板</button>
           </div>
         </div>
         <div id="reply-template" class="reply-box"></div>
         <div style="margin-top:8px;">
-          <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-copy-reply">复制群提醒</button>
+          <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-copy-reply" data-i18n="btn_copy_reply">复制群提醒</button>
         </div>
       </div>
 
       <!-- 折叠依据（默认收起） -->
       <details id="rag-wrap" class="rag-wrap" hidden>
-        <summary id="rag-summary" class="rag-summary">参考依据</summary>
+        <summary id="rag-summary" class="rag-summary" data-i18n="rag_summary">参考依据</summary>
         <div id="rag-list" class="rag-list"></div>
       </details>
 
       <!-- 误判反馈一行 -->
       <div class="zen-feedback-row" id="feedback-box">
         <div class="feedback-head">
-          <span class="feedback-q">结果是否准确？</span>
+          <span class="feedback-q" data-i18n="fb_question">结果是否准确？</span>
           <div class="feedback-btns">
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-accurate">判断准确</button>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-inaccurate">判断有误</button>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-note-toggle">补充说明</button>
-            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-report-clue">上报新骗术</button>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-accurate" data-i18n="fb_accurate">判断准确</button>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-inaccurate" data-i18n="fb_inaccurate">判断有误</button>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-fb-note-toggle" data-i18n="fb_note">补充说明</button>
+            <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-report-clue" data-i18n="fb_report">上报新骗术</button>
           </div>
         </div>
         <div id="feedback-note-wrap" class="feedback-note-wrap" hidden>
-          <textarea id="feedback-note-input" class="wb-textarea" rows="2" maxlength="300" placeholder="简述误判或漏判原因（自动脱敏）"></textarea>
+          <textarea id="feedback-note-input" class="wb-textarea" rows="2" maxlength="300" placeholder="简述误判或漏判原因（自动脱敏）" data-i18n-placeholder="fb_placeholder"></textarea>
           <div class="feedback-note-actions">
-            <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-fb-submit-note">提交</button>
+            <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-fb-submit-note" data-i18n="btn_submit">提交</button>
           </div>
         </div>
         <p id="feedback-status" class="feedback-status" aria-live="polite"></p>
@@ -202,10 +205,10 @@
     <div id="archive-list-stage">
       <div class="archive-top-row">
         <div>
-          <h1 class="wb-view-title">真实案例库</h1>
+          <h1 class="wb-view-title" data-i18n="archive_title">真实案例库</h1>
           <p class="archive-sub" id="case-list-count">精选 6 份校园高发骗术，点卡片看拆解</p>
         </div>
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-archive-report-clue">上报线索</button>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-archive-report-clue" data-i18n="btn_report_clue_short">上报线索</button>
       </div>
 
       <div class="scene-filter-bar" id="case-scene-tabs" role="tablist" aria-label="场景筛选"></div>
@@ -214,17 +217,17 @@
 
       <div class="archive-foot-actions" id="archive-foot-actions">
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-expand-cases">展开全部 20 份</button>
-        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases">换一批精选</button>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-shuffle-cases" data-i18n="btn_shuffle_cases">换一批精选</button>
       </div>
     </div>
 
     <div id="archive-detail-stage" class="archive-reader" hidden>
       <div class="reader-topbar">
-        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-archive-back">← 返回列表</button>
+        <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-archive-back" data-i18n="btn_archive_back">← 返回列表</button>
         <div class="reader-pager">
-          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-prev">上一份</button>
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-prev" data-i18n="btn_prev">上一份</button>
           <span class="reader-pos" id="reader-pos">1 / 6</span>
-          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-next">下一份</button>
+          <button type="button" class="wb-btn wb-btn-ghost wb-btn-xs" id="btn-case-next" data-i18n="btn_next">下一份</button>
         </div>
       </div>
       <div class="wb-card reader-card">
@@ -236,40 +239,40 @@
   <!-- ===================== 3. 长辈防骗卡 ===================== -->
   <section id="view-elder" class="wb-view clean-wide" hidden>
     <div class="wb-lead-bar">
-      <h1 class="wb-view-title">长辈防骗卡</h1>
+      <h1 class="wb-view-title" data-i18n="elder_title">长辈防骗卡</h1>
     </div>
 
     <div class="wb-grid-2">
       <div class="wb-card">
-        <label class="wb-label" for="elder-scene">防骗场景</label>
+        <label class="wb-label" for="elder-scene" data-i18n="elder_scene_label">防骗场景</label>
         <select id="elder-scene" class="wb-select">
-          <option value="sync">同步刚才检测的消息</option>
-          <option value="medicine">短视频假专家卖神药</option>
-          <option value="pension">养老金高息理财骗局</option>
-          <option value="grandson">假冒孙辈急事借钱电话</option>
-          <option value="egg">免费领鸡蛋扫码套信息</option>
+          <option value="sync" data-i18n="elder_opt_sync">同步刚才检测的消息</option>
+          <option value="medicine" data-i18n="elder_opt_med">短视频假专家卖神药</option>
+          <option value="pension" data-i18n="elder_opt_pen">养老金高息理财骗局</option>
+          <option value="grandson" data-i18n="elder_opt_grand">假冒孙辈急事借钱电话</option>
+          <option value="egg" data-i18n="elder_opt_egg">免费领鸡蛋扫码套信息</option>
         </select>
 
-        <label class="wb-label" for="elder-from" style="margin-top:12px;">海报落款</label>
-        <input id="elder-from" class="wb-input elder-from-input" type="text" value="长沙民政学子 · 提醒家人平安防骗" placeholder="落款署名">
+        <label class="wb-label" for="elder-from" style="margin-top:12px;" data-i18n="elder_from_label">海报落款</label>
+        <input id="elder-from" class="wb-input elder-from-input" type="text" value="长沙民政软件学院学子 · 提醒家人平安防骗" placeholder="落款署名" data-i18n-placeholder="elder_from_ph">
 
         <div id="elder-plain-box" class="annotated-box" style="margin-top:14px;"></div>
 
         <div class="elder-controls" style="margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <select id="elder-rate" class="wb-select" aria-label="语速" style="width:auto;">
-            <option value="0.82">慢速</option>
-            <option value="1.0">正常</option>
+            <option value="0.82" data-i18n="rate_slow">慢速</option>
+            <option value="1.0" data-i18n="rate_normal">正常</option>
           </select>
-          <button type="button" class="wb-btn wb-btn-primary" id="btn-speak-elder">语音播报</button>
-          <button type="button" class="wb-btn wb-btn-ghost" id="btn-stop-speak">停止</button>
+          <button type="button" class="wb-btn wb-btn-primary" id="btn-speak-elder" data-i18n="btn_speak">语音播报</button>
+          <button type="button" class="wb-btn wb-btn-ghost" id="btn-stop-speak" data-i18n="btn_stop">停止</button>
         </div>
         <p id="speech-status" style="font-size:0.8125rem;color:var(--ink-muted);margin-top:8px;"></p>
       </div>
 
       <div class="wb-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h2 class="wb-sec-title" style="margin:0;">大字海报（带二维码）</h2>
-          <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-elder-card">保存图片</button>
+          <h2 class="wb-sec-title" style="margin:0;" data-i18n="elder_poster_title">大字海报（带二维码）</h2>
+          <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-elder-card" data-i18n="btn_save_img">保存图片</button>
         </div>
         <div class="canvas-box"><canvas id="elder-canvas" width="720" height="960"></canvas></div>
       </div>
@@ -279,8 +282,8 @@
   <!-- ===================== 4. 防骗挑战（独立活动入口） ===================== -->
   <section id="view-arena" class="wb-view clean-narrow" hidden>
     <div class="wb-lead-bar archive-lead">
-      <h1 class="wb-view-title">防骗眼力挑战</h1>
-      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-view-jump="verify">返回查消息</button>
+      <h1 class="wb-view-title" data-i18n="arena_title">防骗眼力挑战</h1>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-view-jump="verify" data-i18n="btn_back_verify">返回查消息</button>
     </div>
 
     <div class="wb-card arena-sheet">
@@ -298,11 +301,11 @@
       </div>
 
       <div id="arena-cert-area" style="margin-top:20px;" hidden>
-        <h2 class="wb-sec-title">实训证书</h2>
+        <h2 class="wb-sec-title" data-i18n="cert_title">实训证书</h2>
         <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:480px;margin-bottom:16px;">
           <input id="cert-name" class="wb-input" type="text" value="民院好网民" aria-label="证书姓名" style="flex:1;min-width:160px;">
-          <button type="button" class="wb-btn wb-btn-primary" id="btn-dl-cert">保存证书</button>
-          <button type="button" class="wb-btn wb-btn-secondary" id="btn-arena-restart">重测</button>
+          <button type="button" class="wb-btn wb-btn-primary" id="btn-dl-cert" data-i18n="btn_save_cert">保存证书</button>
+          <button type="button" class="wb-btn wb-btn-secondary" id="btn-arena-restart" data-i18n="btn_retry">重测</button>
         </div>
         <div class="canvas-box"><canvas id="cert-canvas" width="960" height="620"></canvas></div>
       </div>
@@ -312,29 +315,29 @@
   <!-- ===================== 5. 关于 · 隐私 · 数据看板 ===================== -->
   <section id="view-about" class="wb-view clean-wide" hidden>
     <div class="wb-lead-bar archive-lead">
-      <h1 class="wb-view-title">关于与校园数据看板</h1>
-      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-refresh-dashboard">刷新</button>
+      <h1 class="wb-view-title" data-i18n="about_title">关于与校园数据看板</h1>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-refresh-dashboard" data-i18n="btn_refresh">刷新</button>
     </div>
 
     <!-- 匿名数据看板 -->
     <div class="wb-card about-section">
-      <h2 class="wb-sec-title" style="margin-top:0;">匿名使用统计</h2>
+      <h2 class="wb-sec-title" style="margin-top:0;" data-i18n="dash_title">匿名使用统计</h2>
       <div class="dash-kpi-grid">
-        <div class="dash-kpi"><span class="dash-kpi-label">累计检测</span><strong class="dash-kpi-val" id="kpi-total">--</strong></div>
-        <div class="dash-kpi is-risk"><span class="dash-kpi-label">高风险</span><strong class="dash-kpi-val" id="kpi-high">--</strong></div>
-        <div class="dash-kpi is-warn"><span class="dash-kpi-label">可疑</span><strong class="dash-kpi-val" id="kpi-warn">--</strong></div>
-        <div class="dash-kpi"><span class="dash-kpi-label">人工复核</span><strong class="dash-kpi-val" id="kpi-reviews">--</strong></div>
-        <div class="dash-kpi is-safe"><span class="dash-kpi-label">准确 / 误判</span><strong class="dash-kpi-val" id="kpi-feedback">--</strong></div>
-        <div class="dash-kpi"><span class="dash-kpi-label">知识库条数</span><strong class="dash-kpi-val" id="kpi-kb">--</strong></div>
+        <div class="dash-kpi"><span class="dash-kpi-label" data-i18n="kpi_total">累计检测</span><strong class="dash-kpi-val" id="kpi-total">--</strong></div>
+        <div class="dash-kpi is-risk"><span class="dash-kpi-label" data-i18n="kpi_high">高风险</span><strong class="dash-kpi-val" id="kpi-high">--</strong></div>
+        <div class="dash-kpi is-warn"><span class="dash-kpi-label" data-i18n="kpi_warn">可疑</span><strong class="dash-kpi-val" id="kpi-warn">--</strong></div>
+        <div class="dash-kpi"><span class="dash-kpi-label" data-i18n="kpi_reviews">人工复核</span><strong class="dash-kpi-val" id="kpi-reviews">--</strong></div>
+        <div class="dash-kpi is-safe"><span class="dash-kpi-label" data-i18n="kpi_feedback">准确 / 误判</span><strong class="dash-kpi-val" id="kpi-feedback">--</strong></div>
+        <div class="dash-kpi"><span class="dash-kpi-label" data-i18n="kpi_kb">知识库条数</span><strong class="dash-kpi-val" id="kpi-kb">--</strong></div>
       </div>
 
       <div class="dash-bars-grid">
         <div class="dash-bar-card">
-          <h3 class="dash-sub-title">高频风险类型</h3>
+          <h3 class="dash-sub-title" data-i18n="dash_top_cats">高频风险类型</h3>
           <div id="dash-top-cats" class="dash-bar-list"></div>
         </div>
         <div class="dash-bar-card">
-          <h3 class="dash-sub-title">院系 / 班级核实热度（匿名）</h3>
+          <h3 class="dash-sub-title" data-i18n="dash_top_classes">院系 / 班级核实热度（匿名）</h3>
           <div id="dash-top-classes" class="dash-bar-list"></div>
         </div>
       </div>
@@ -342,15 +345,15 @@
 
     <!-- 隐私说明 -->
     <div class="wb-card about-section" id="privacy-policy-card">
-      <h2 class="wb-sec-title" style="margin-top:0;">隐私与数据安全</h2>
+      <h2 class="wb-sec-title" style="margin-top:0;" data-i18n="priv_title">隐私与数据安全</h2>
       <div class="policy-grid">
         <div class="policy-item">
-          <h3>不保存原图与检测原文</h3>
-          <p>截图仅在本地浏览器识字，原图绝不上传；日常检测原文默认不落盘，内存哈希缓存最长 24 小时自动清除。</p>
+          <h3 data-i18n="priv_h1">不保存原图与检测原文</h3>
+          <p data-i18n="priv_p1">截图仅在本地浏览器识字，原图绝不上传；日常检测原文默认不落盘，内存哈希缓存最长 24 小时自动清除。</p>
         </div>
         <div class="policy-item">
-          <h3>自动脱敏 · 不用于训练</h3>
-          <p>自动打码手机号、身份证、银行卡与验证码，不用于任何模型训练。请勿主动输入敏感证件号，查完可随时删除记录。</p>
+          <h3 data-i18n="priv_h2">自动脱敏 · 不用于训练</h3>
+          <p data-i18n="priv_p2">自动打码手机号、身份证、银行卡与验证码，不用于任何模型训练。请勿主动输入敏感证件号，查完可随时删除记录。</p>
         </div>
       </div>
     </div>
@@ -358,21 +361,21 @@
     <!-- 校本更新 + 技术架构 + 主办与迭代 -->
     <div class="wb-grid-2 about-section-pair">
       <div class="wb-card">
-        <h2 class="wb-sec-title" style="margin-top:0;">校本案例更新与技术说明</h2>
-        <ul class="about-list">
-          <li><strong>学期更新</strong>：联合保卫处、学工部与辅导员每学期脱敏更新校本案例，并支持师生匿名上报鉴伪入库。</li>
+        <h2 class="wb-sec-title" style="margin-top:0;" data-i18n="about_tech_title">校本案例更新与技术说明</h2>
+        <ul class="about-list" id="about-tech-list">
+          <li><strong>学期更新</strong>：联合学校保卫部（0731-88272110）、学工部与辅导员每学期脱敏更新校本案例，并支持师生匿名上报鉴伪入库。</li>
           <li><strong>技术底座</strong>：本地规则引擎 + 校本 RAG 知识库 + 浏览器 WASM 离线 OCR + 可选云端语义增强。</li>
         </ul>
-        <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-about-report-clue" style="margin-top:12px;">匿名上报新线索</button>
+        <button type="button" class="wb-btn wb-btn-secondary wb-btn-xs" id="btn-about-report-clue" style="margin-top:12px;" data-i18n="btn_about_report">匿名上报新线索</button>
       </div>
 
       <div class="wb-card">
-        <h2 class="wb-sec-title" style="margin-top:0;">单位与版本信息</h2>
-        <ul class="about-list">
-          <li><strong>指导单位</strong>：长沙民政职业技术学院（学工部 / 保卫处反诈指导）</li>
+        <h2 class="wb-sec-title" style="margin-top:0;" data-i18n="about_org_title">单位与版本信息</h2>
+        <ul class="about-list" id="about-org-list">
+          <li><strong>指导单位</strong>：长沙民政职业技术学院软件学院（学工部 / 学校保卫部 0731-88272110）</li>
           <li><strong>学生团队</strong>：智辨校园研发团队 · 第六届网络文化节</li>
-          <li><strong>版本路线</strong>：V1 基础检测 → <strong>V2.1 极简直检与提醒图（当前）</strong> → V3 校级联防与官网/公众号接入</li>
-          <li><strong>更新时间</strong>：2026-12-21 · 含 AI 辅助内容，按《标识办法》标注</li>
+          <li><strong>版本路线</strong>：V1 基础检测 → <strong>V2.4 双语直检与校园保卫联防（当前）</strong> → V3 校级官网与公众号接入</li>
+          <li><strong>更新时间</strong>：2026-12-22 · 含 AI 辅助内容，按《标识办法》标注</li>
         </ul>
       </div>
     </div>
@@ -383,11 +386,11 @@
 <!-- 全站极简单行页脚 -->
 <footer class="clean-footer">
   <div class="clean-footer-inner">
-    <span>长沙民政职业技术学院 · 智辨校园 v2.3</span>
+    <span data-i18n="footer_brand">长沙民政职业技术学院软件学院 · 智辨校园 v2.4</span>
     <span class="clean-footer-links">
-      <button type="button" class="clean-foot-link" id="btn-enter-arena" data-view-jump="arena">防骗挑战</button>
+      <button type="button" class="clean-foot-link" id="btn-enter-arena" data-view-jump="arena" data-i18n="footer_arena">防骗挑战</button>
       <span aria-hidden="true">·</span>
-      <button type="button" class="clean-foot-link" data-view-jump="about">隐私说明与数据看板</button>
+      <button type="button" class="clean-foot-link" data-view-jump="about" data-i18n="footer_about">隐私说明与数据看板</button>
     </span>
   </div>
 </footer>
@@ -408,19 +411,19 @@
 <div id="alert-card-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="alert-card-title">
   <div class="clue-modal-card modal-wide">
     <div class="clue-modal-head">
-      <h3 id="alert-card-title">防骗提醒图</h3>
-      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-alert-close">关闭</button>
+      <h3 id="alert-card-title" data-i18n="modal_alert_title">防骗提醒图</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-alert-close" data-i18n="btn_close">关闭</button>
     </div>
     <div class="alert-contact-row">
       <label class="clue-field" style="margin:0;flex:1;">
-        <span>核实联系方式（可修改）</span>
-        <input id="alert-counselor-input" class="wb-input" type="text" value="联系本班辅导员 / 校保卫处 / 国家反诈专线 96110" maxlength="48">
+        <span data-i18n="modal_alert_contact">核实联系方式（可修改）</span>
+        <input id="alert-counselor-input" class="wb-input" type="text" value="及时告知辅导员 / 学校保卫部电话 0731-88272110" maxlength="56">
       </label>
-      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-alert-redraw">更新</button>
+      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-alert-redraw" data-i18n="btn_update">更新</button>
     </div>
     <div class="canvas-box alert-canvas-box"><canvas id="alert-canvas" width="720" height="960"></canvas></div>
     <div class="clue-modal-actions">
-      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-alert-card">保存图片</button>
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-dl-alert-card" data-i18n="btn_save_img">保存图片</button>
     </div>
   </div>
 </div>
@@ -429,32 +432,32 @@
 <div id="review-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
   <div class="clue-modal-card">
     <div class="clue-modal-head">
-      <h3 id="review-modal-title">提交辅导员 / 保卫处核实</h3>
-      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-review-close">关闭</button>
+      <h3 id="review-modal-title" data-i18n="modal_review_title">提交辅导员 / 保卫部核实</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-review-close" data-i18n="btn_close">关闭</button>
     </div>
-    <p class="clue-modal-hint">自动脱敏手机号、身份证与银行卡，生成核实单方便直接发给老师确认。</p>
+    <p class="clue-modal-hint" data-i18n="modal_review_hint">自动脱敏手机号、身份证与银行卡，生成核实单方便直接发给老师确认。</p>
     <label class="clue-field">
-      <span>核实对象</span>
+      <span data-i18n="modal_review_target">核实对象</span>
       <select id="review-target">
-        <option value="counselor">班级辅导员</option>
-        <option value="security">学校保卫处</option>
+        <option value="counselor" data-i18n="review_opt_counselor">班级辅导员</option>
+        <option value="security" data-i18n="review_opt_security">学校保卫部（0731-88272110）</option>
       </select>
     </label>
     <label class="clue-field">
-      <span>学院 / 班级（选填，勿填姓名学号）</span>
-      <input id="review-unit" class="wb-input" type="text" maxlength="32" placeholder="如：软件学院 24级">
+      <span data-i18n="modal_review_unit">学院 / 班级（选填，勿填姓名学号）</span>
+      <input id="review-unit" class="wb-input" type="text" maxlength="32" placeholder="如：软件学院 24级" data-i18n-placeholder="review_unit_ph">
     </label>
     <label class="clue-field">
-      <span>补充说明（选填）</span>
-      <textarea id="review-note" rows="2" maxlength="300" placeholder="说明消息来源或疑问"></textarea>
+      <span data-i18n="modal_review_note">补充说明（选填）</span>
+      <textarea id="review-note" rows="2" maxlength="300" placeholder="说明消息来源或疑问" data-i18n-placeholder="review_note_ph"></textarea>
     </label>
     <p id="review-status" class="clue-status" aria-live="polite"></p>
     <div id="review-result-box" class="review-result-box" hidden>
       <pre id="review-summary-pre" class="review-summary-pre"></pre>
-      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-review-ticket">复制核实单</button>
+      <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-copy-review-ticket" data-i18n="btn_copy_ticket">复制核实单</button>
     </div>
     <div class="clue-modal-actions">
-      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-review-submit">生成脱敏核实单</button>
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-review-submit" data-i18n="btn_gen_ticket">生成脱敏核实单</button>
     </div>
   </div>
 </div>
@@ -463,34 +466,34 @@
 <div id="clue-modal" class="clue-modal" hidden role="dialog" aria-modal="true" aria-labelledby="clue-modal-title">
   <div class="clue-modal-card">
     <div class="clue-modal-head">
-      <h3 id="clue-modal-title">匿名上报新骗术</h3>
-      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clue-close">关闭</button>
+      <h3 id="clue-modal-title" data-i18n="modal_clue_title">匿名上报新骗术</h3>
+      <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="btn-clue-close" data-i18n="btn_close">关闭</button>
     </div>
-    <p class="clue-modal-hint">提交前自动脱敏，审核通过后补充进校本知识库。</p>
+    <p class="clue-modal-hint" data-i18n="modal_clue_hint">提交前自动脱敏，审核通过后补充进校本知识库。</p>
     <label class="clue-field">
-      <span>类型</span>
+      <span data-i18n="modal_clue_type">类型</span>
       <select id="clue-category">
-        <option value="校园钓鱼">冒充学校 / 助学金</option>
-        <option value="兼职刷单">兼职 / 刷单垫付</option>
-        <option value="AI深度伪造">AI 换脸 / 冒充熟人</option>
-        <option value="虚假理赔">快递理赔 / 假客服</option>
-        <option value="二手交易">二手交易 / 押金</option>
-        <option value="其他新型套路">其他</option>
+        <option value="校园钓鱼" data-i18n="clue_opt_1">冒充学校 / 助学金</option>
+        <option value="兼职刷单" data-i18n="clue_opt_2">兼职 / 刷单垫付</option>
+        <option value="AI深度伪造" data-i18n="clue_opt_3">AI 换脸 / 冒充熟人</option>
+        <option value="虚假理赔" data-i18n="clue_opt_4">快递理赔 / 假客服</option>
+        <option value="二手交易" data-i18n="clue_opt_5">二手交易 / 押金</option>
+        <option value="其他新型套路" data-i18n="clue_opt_6">其他</option>
       </select>
     </label>
     <label class="clue-field">
-      <span>可疑话术或链接</span>
-      <textarea id="clue-text" rows="4" maxlength="500" placeholder="粘贴可疑内容（勿填个人信息）"></textarea>
+      <span data-i18n="modal_clue_text">可疑话术或链接</span>
+      <textarea id="clue-text" rows="4" maxlength="500" placeholder="粘贴可疑内容（勿填个人信息）" data-i18n-placeholder="clue_text_ph"></textarea>
     </label>
     <p id="clue-status" class="clue-status" aria-live="polite"></p>
     <div class="clue-modal-actions">
-      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-clue-submit">脱敏提交</button>
+      <button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-clue-submit" data-i18n="btn_clue_submit">脱敏提交</button>
     </div>
   </div>
 </div>
 
-<script src="qr-lite.js?v=20261221f" defer></script>
-<script src="data-bank.js?v=20261221f" defer></script>
-<script src="workbench-app.js?v=20261221f" defer></script>
+<script src="qr-lite.js?v=20261222a" defer></script>
+<script src="data-bank.js?v=20261222a" defer></script>
+<script src="workbench-app.js?v=20261222a" defer></script>
 </body>
 </html>

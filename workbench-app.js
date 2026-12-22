@@ -230,10 +230,38 @@
      ========================================================================= */
 
   var VIEWS = ['verify', 'archive', 'elder', 'arena', 'about'];
-  var CLASS_GROUP_TEMPLATE = '同学们，收到要求点击陌生链接、填写银行卡或验证码的通知，先不要操作。请通过学校官方渠道或辅导员核实，也可使用“智辨校园”辅助检测。';
+  var CLASS_GROUP_TEMPLATE = '同学们，收到要求点击陌生链接、填写银行卡或验证码的通知，先不要操作。请及时告知辅导员或拨打学校保卫部电话0731-88272110核实，也可使用“智辨校园”辅助检测。';
+  var CLASS_GROUP_TEMPLATE_EN = 'Heads up everyone: If you receive a message asking to click an unfamiliar link, enter bank card info, or share an SMS code, DO NOT act on it. Verify with your advisor or call Campus Security at 0731-88272110 first.';
+  var SAFETY_HTML_ZH = '本工具仅提供辅助识别参考，遇到可疑情况及时告知辅导员或拨打学校保卫部电话<strong>0731-88272110</strong>，天上不会掉馅饼，务必提高警惕。';
+  var SAFETY_HTML_EN = 'For reference only. If anything seems suspicious, inform your advisor or call Campus Security at <strong>0731-88272110</strong>. If it sounds too good to be true, stay alert.';
   var SCENE_TAGS = ['全部', '助学金', '刷单兼职', '冒充老师', '宿舍群通知', '快递理赔', 'AI 换脸借钱', '二手交易', '其他高发'];
+  var SCENE_TAGS_EN = {
+    '全部': 'All',
+    '助学金': 'Grant',
+    '刷单兼职': 'Part-time',
+    '冒充老师': 'Fake Teacher',
+    '宿舍群通知': 'Dorm Chat',
+    '快递理赔': 'Parcel',
+    'AI 换脸借钱': 'AI Voice/Face',
+    '二手交易': '2nd-hand',
+    '其他高发': 'Other'
+  };
+
+  function detectInitialLang() {
+    try {
+      var qp = new URLSearchParams(location.search || '');
+      var qLang = (qp.get('lang') || '').toLowerCase();
+      if (qLang === 'en' || qLang === 'zh') return qLang;
+    } catch (e) { /* ignore */ }
+    try {
+      var saved = localStorage.getItem('zhibian_lang');
+      if (saved === 'en' || saved === 'zh') return saved;
+    } catch (e) { /* ignore */ }
+    return 'zh';
+  }
 
   var state = {
+    lang: detectInitialLang(),
     view: 'verify',
     defense: false,
     aiOnline: false,
@@ -261,10 +289,252 @@
     }
   };
 
+  function isEn() { return state.lang === 'en'; }
+  function t(zh, en) { return state.lang === 'en' ? en : zh; }
+
+  var I18N_TEXT = {
+    zh: {
+      brand: '智辨校园',
+      nav_verify: '查消息',
+      nav_archive: '案例库',
+      nav_elder: '长辈卡',
+      nav_about: '关于',
+      hero_title: '贴条消息，查查真假',
+      btn_paste: '粘贴文字',
+      btn_upload: '上传截图',
+      btn_clear: '清空',
+      btn_remove: '移除',
+      btn_check: '立即检测',
+      btn_alert_card: '生成提醒图',
+      btn_copy_summary: '复制结论',
+      btn_more: '更多 ▾',
+      btn_submit_review: '提交辅导员 / 保卫部核实',
+      btn_to_elder: '转长辈防骗语音卡',
+      btn_delete_record: '删除本次记录',
+      sec_annotated: '原文标注',
+      sec_annotated_tip: '点高亮看原因',
+      sec_breakdown: '风险拆解',
+      sec_next_step: '下一步',
+      sec_group_reply: '发群提醒',
+      tab_reply_specific: '本条提醒',
+      tab_reply_class: '班级群模板',
+      btn_copy_reply: '复制群提醒',
+      rag_summary: '参考依据',
+      fb_question: '结果是否准确？',
+      fb_accurate: '判断准确',
+      fb_inaccurate: '判断有误',
+      fb_note: '补充说明',
+      fb_report: '上报新骗术',
+      btn_submit: '提交',
+      archive_title: '真实案例库',
+      btn_report_clue_short: '上报线索',
+      btn_shuffle_cases: '换一批精选',
+      btn_archive_back: '← 返回列表',
+      btn_prev: '上一份',
+      btn_next: '下一份',
+      elder_title: '长辈防骗卡',
+      elder_scene_label: '防骗场景',
+      elder_opt_sync: '同步刚才检测的消息',
+      elder_opt_med: '短视频假专家卖神药',
+      elder_opt_pen: '养老金高息理财骗局',
+      elder_opt_grand: '假冒孙辈急事借钱电话',
+      elder_opt_egg: '免费领鸡蛋扫码套信息',
+      elder_from_label: '海报落款',
+      rate_slow: '慢速',
+      rate_normal: '正常',
+      btn_speak: '语音播报',
+      btn_stop: '停止',
+      elder_poster_title: '大字海报（带二维码）',
+      btn_save_img: '保存图片',
+      arena_title: '防骗眼力挑战',
+      btn_back_verify: '返回查消息',
+      cert_title: '实训证书',
+      btn_save_cert: '保存证书',
+      btn_retry: '重测',
+      about_title: '关于与校园数据看板',
+      btn_refresh: '刷新',
+      dash_title: '匿名使用统计',
+      kpi_total: '累计检测',
+      kpi_high: '高风险',
+      kpi_warn: '可疑',
+      kpi_reviews: '人工复核',
+      kpi_feedback: '准确 / 误判',
+      kpi_kb: '知识库条数',
+      dash_top_cats: '高频风险类型',
+      dash_top_classes: '院系 / 班级核实热度（匿名）',
+      priv_title: '隐私与数据安全',
+      priv_h1: '不保存原图与检测原文',
+      priv_p1: '截图仅在本地浏览器识字，原图绝不上传；日常检测原文默认不落盘，内存哈希缓存最长 24 小时自动清除。',
+      priv_h2: '自动脱敏 · 不用于训练',
+      priv_p2: '自动打码手机号、身份证、银行卡与验证码，不用于任何模型训练。请勿主动输入敏感证件号，查完可随时删除记录。',
+      about_tech_title: '校本案例更新与技术说明',
+      btn_about_report: '匿名上报新线索',
+      about_org_title: '单位与版本信息',
+      footer_brand: '长沙民政职业技术学院软件学院 · 智辨校园 v2.4',
+      footer_arena: '防骗挑战',
+      footer_about: '隐私说明与数据看板',
+      modal_alert_title: '防骗提醒图',
+      btn_close: '关闭',
+      modal_alert_contact: '核实联系方式（可修改）',
+      btn_update: '更新',
+      modal_review_title: '提交辅导员 / 保卫部核实',
+      modal_review_hint: '自动脱敏手机号、身份证与银行卡，生成核实单方便直接发给老师确认。',
+      modal_review_target: '核实对象',
+      review_opt_counselor: '班级辅导员',
+      review_opt_security: '学校保卫部（0731-88272110）',
+      modal_review_unit: '学院 / 班级（选填，勿填姓名学号）',
+      modal_review_note: '补充说明（选填）',
+      btn_copy_ticket: '复制核实单',
+      btn_gen_ticket: '生成脱敏核实单',
+      modal_clue_title: '匿名上报新骗术',
+      modal_clue_hint: '提交前自动脱敏，审核通过后补充进校本知识库。',
+      modal_clue_type: '类型',
+      clue_opt_1: '冒充学校 / 助学金',
+      clue_opt_2: '兼职 / 刷单垫付',
+      clue_opt_3: 'AI 换脸 / 冒充熟人',
+      clue_opt_4: '快递理赔 / 假客服',
+      clue_opt_5: '二手交易 / 押金',
+      clue_opt_6: '其他',
+      modal_clue_text: '可疑话术或链接',
+      btn_clue_submit: '脱敏提交'
+    },
+    en: {
+      brand: 'ZhiBian',
+      nav_verify: 'Check',
+      nav_archive: 'Cases',
+      nav_elder: 'Family',
+      nav_about: 'About',
+      hero_title: 'Paste a message, check the risks',
+      btn_paste: 'Paste',
+      btn_upload: 'Image',
+      btn_clear: 'Clear',
+      btn_remove: 'Remove',
+      btn_check: 'Check Now',
+      btn_alert_card: 'Alert Card',
+      btn_copy_summary: 'Copy Summary',
+      btn_more: 'More ▾',
+      btn_submit_review: 'Verify with Advisor / Security',
+      btn_to_elder: 'Create Family Voice Card',
+      btn_delete_record: 'Delete Record',
+      sec_annotated: 'Highlighted Text',
+      sec_annotated_tip: 'Tap highlight for details',
+      sec_breakdown: 'Risk Breakdown',
+      sec_next_step: 'Next Step',
+      sec_group_reply: 'Group Warning',
+      tab_reply_specific: 'For This Message',
+      tab_reply_class: 'Class Template',
+      btn_copy_reply: 'Copy Group Alert',
+      rag_summary: 'Reference Rules',
+      fb_question: 'Was this helpful?',
+      fb_accurate: 'Accurate',
+      fb_inaccurate: 'Inaccurate',
+      fb_note: 'Add Note',
+      fb_report: 'Report Scam',
+      btn_submit: 'Submit',
+      archive_title: 'Campus Case Library',
+      btn_report_clue_short: 'Report Tip',
+      btn_shuffle_cases: 'Shuffle Picks',
+      btn_archive_back: '← Back to Cases',
+      btn_prev: 'Prev',
+      btn_next: 'Next',
+      elder_title: 'Family Alert Card',
+      elder_scene_label: 'Scenario',
+      elder_opt_sync: 'Sync last checked message',
+      elder_opt_med: 'Fake doctor miracle-cure video',
+      elder_opt_pen: 'High-interest pension scam',
+      elder_opt_grand: 'AI voice impersonation call',
+      elder_opt_egg: 'Free-gift QR code data trap',
+      elder_from_label: 'Card Signature',
+      rate_slow: 'Slow',
+      rate_normal: 'Normal',
+      btn_speak: 'Read Aloud',
+      btn_stop: 'Stop',
+      elder_poster_title: 'Large-Print Poster (with QR)',
+      btn_save_img: 'Save Image',
+      arena_title: 'Anti-Fraud Quiz',
+      btn_back_verify: 'Back to Check',
+      cert_title: 'Training Certificate',
+      btn_save_cert: 'Save Certificate',
+      btn_retry: 'Try Again',
+      about_title: 'About & Campus Stats',
+      btn_refresh: 'Refresh',
+      dash_title: 'Anonymous Usage Stats',
+      kpi_total: 'Total Checks',
+      kpi_high: 'High Risk',
+      kpi_warn: 'Suspicious',
+      kpi_reviews: 'Manual Reviews',
+      kpi_feedback: 'Accurate / Off',
+      kpi_kb: 'Knowledge Rules',
+      dash_top_cats: 'Top Risk Categories',
+      dash_top_classes: 'Dept / Class Activity (Anon)',
+      priv_title: 'Privacy & Data Safety',
+      priv_h1: 'No Images or Raw Texts Stored',
+      priv_p1: 'Screenshots are processed locally in your browser via WASM OCR and never uploaded. Texts are not saved to disk; memory hash cache clears within 24h.',
+      priv_h2: 'Auto-Redaction · No AI Training',
+      priv_p2: 'Phone numbers, IDs, bank cards, and OTP codes are automatically masked and never used for training. Avoid entering sensitive IDs and delete records anytime.',
+      about_tech_title: 'Case Updates & Architecture',
+      btn_about_report: 'Report New Scam Anonymously',
+      about_org_title: 'Institution & Version',
+      footer_brand: 'School of Software, Changsha Social Work College · ZhiBian v2.4',
+      footer_arena: 'Quiz',
+      footer_about: 'Privacy & Stats',
+      modal_alert_title: 'Shareable Alert Card',
+      btn_close: 'Close',
+      modal_alert_contact: 'Verification Contact (editable)',
+      btn_update: 'Update',
+      modal_review_title: 'Submit to Advisor / Campus Security',
+      modal_review_hint: 'Phone numbers, IDs, and bank cards are masked automatically to generate a shareable verification ticket.',
+      modal_review_target: 'Verify With',
+      review_opt_counselor: 'Class / International Student Advisor',
+      review_opt_security: 'Campus Security Dept (0731-88272110)',
+      modal_review_unit: 'School / Class (optional, no name/ID)',
+      modal_review_note: 'Additional Note (optional)',
+      btn_copy_ticket: 'Copy Ticket',
+      btn_gen_ticket: 'Generate Ticket',
+      modal_clue_title: 'Report a New Scam Anonymously',
+      modal_clue_hint: 'Auto-redacted before submission; approved patterns strengthen the campus knowledge base.',
+      modal_clue_type: 'Category',
+      clue_opt_1: 'Fake School / Scholarship',
+      clue_opt_2: 'Part-time / Prepayment Task',
+      clue_opt_3: 'AI Voice / Deepfake Impersonation',
+      clue_opt_4: 'Parcel Refund / Fake Support',
+      clue_opt_5: 'Second-hand / Deposit Scam',
+      clue_opt_6: 'Other',
+      modal_clue_text: 'Suspicious message or URL',
+      btn_clue_submit: 'Submit Anonymously'
+    }
+  };
+
+  var I18N_PH = {
+    zh: {
+      pin_placeholder: '输入访问口令',
+      input_placeholder: '粘贴可疑短信、群消息或陌生链接',
+      fb_placeholder: '简述误判或漏判原因（自动脱敏）',
+      elder_from_ph: '落款署名',
+      review_unit_ph: '如：软件学院 24级',
+      review_note_ph: '说明消息来源或疑问',
+      clue_text_ph: '粘贴可疑内容（勿填个人信息）'
+    },
+    en: {
+      pin_placeholder: 'Enter access PIN',
+      input_placeholder: 'Paste a suspicious SMS, chat message, or link (EN or CN)',
+      fb_placeholder: 'Briefly explain what was missed or inaccurate (auto-masked)',
+      elder_from_ph: 'Your signature',
+      review_unit_ph: 'e.g., School of Software Class 24',
+      review_note_ph: 'Where did you receive this message?',
+      clue_text_ph: 'Paste suspicious wording or link (no personal info)'
+    }
+  };
+
   var LEVEL_TAG = {
     high: '高风险 · 请暂停操作',
     warn: '可疑 · 请先核实',
     safe: '暂未发现明显风险 · 仍请核实'
+  };
+  var LEVEL_TAG_EN = {
+    high: 'High Risk · Stop & Verify',
+    warn: 'Suspicious · Verify First',
+    safe: 'No Obvious Risk · Still Verify'
   };
   var LEVEL_CLASS = { high: 'is-high', warn: 'is-warn', safe: 'is-safe' };
   var LEVEL_BOX = { high: 'is-high', warn: 'is-warn', safe: 'is-safe' };
@@ -386,7 +656,7 @@
           {
             level: 'high', tag: '索要卡号验证码', quote: '银行卡号与短信验证码',
             explain: '银行卡号加短信验证码可直接触发扣款或盗刷，正规资助部门不会以此方式收集。',
-            action: '切勿填写银行卡号与验证码；如已填写请立刻挂失冻结银行卡并拨打 96110。'
+            action: '切勿填写银行卡号与验证码；如已填写请立刻挂失冻结银行卡，及时告知辅导员或拨打学校保卫部电话0731-88272110。'
           },
           {
             level: 'warn', tag: '倒计时催促', quote: '今晚 24 点前',
@@ -394,7 +664,7 @@
             action: '先暂停操作，截图发给辅导员或班级群核实后再做决定。'
           }
         ],
-        next: '不要点击链接、不要填写银行卡和验证码；请直接联系本班辅导员或登录学校官网 www.csmzxy.edu.cn 核实。已填写信息请立刻联系银行止付并拨打 96110。',
+        next: '不要点击链接、不要填写银行卡和验证码；请及时告知本班辅导员、拨打学校保卫部电话0731-88272110或登录学校官网 www.csmzxy.edu.cn 核实。已填写信息请立刻联系银行止付。',
         reply: '提醒各位同学：群里这条“助学金补录链接”网址不是学校 edu.cn 官网，还要求填银行卡号和验证码，存在高风险！学校资助通知请以官网和辅导员正式通知为准，先别点链接、别填信息。'
       }
     },
@@ -420,10 +690,10 @@
           {
             level: 'warn', tag: '私下加微信', quote: '加微信 138xxxx8888',
             explain: '绕开平台监管转入私聊，一旦发生资金纠纷难以取证维权。',
-            action: '不要添加陌生兼职微信；如已发生垫付转账，请保留记录并拨打 96110 咨询报警。'
+            action: '不要添加陌生兼职微信；如已发生垫付转账，请保留记录并及时告知辅导员或拨打学校保卫部电话0731-88272110。'
           }
         ],
-        next: '建议直接忽略并退出相关兼职群；需要勤工助学岗位请联系辅导员或学校学工部。如已转账垫付，请保留截图并立刻拨打 110 / 96110。',
+        next: '建议直接忽略并退出相关兼职群；需要勤工助学岗位请联系辅导员或学校学工部。如已转账垫付，请保留截图并立刻拨打学校保卫部电话0731-88272110或110。',
         reply: '提醒一下：群里这条“日结 300 先垫付下单”具有典型刷单垫付风险特征，大家先不要加微信也不要垫钱。找兼职请走学校勤工助学或正规渠道，拿不准可以问辅导员。'
       }
     },
@@ -516,7 +786,7 @@
     },
     {
       label: '正规校内通知',
-      text: '关于举办长沙民政职业技术学院第六届网络文化节的通知：请各二级学院于 11 月 20 日前将参赛作品提交至学校官网 https://www.csmzxy.edu.cn 通知公告栏指定邮箱，联系人：学工部 张老师，办公电话 0731-8888xxxx。',
+      text: '关于举办长沙民政职业技术学院软件学院第六届网络文化节的通知：请各二级学院于 11 月 20 日前将参赛作品提交至学校官网 https://www.csmzxy.edu.cn 通知公告栏指定邮箱，联系人：学工部 张老师，办公电话 0731-8888xxxx。',
       analysis: {
         level: 'safe',
         tag: '暂未发现明显风险 · 仍请官方核实',
@@ -540,101 +810,366 @@
     }
   ];
 
+  var SAMPLES_EN = [
+    {
+      label: 'Scholarship',
+      text: '[URGENT] International Student Scholarship supplement is open! Click http://csmz-grant.xyz/claim before 24:00 tonight and enter your bank card number and SMS verification code, or your quota will be forfeited.',
+      analysis: {
+        level: 'high',
+        tag: 'High Risk · Phishing Indicators',
+        title: 'Unofficial domain + SMS verification code request',
+        summary: 'This link is not an official .edu.cn domain and asks for your bank card and SMS code. Official scholarships never collect OTP codes via external links.',
+        points: [
+          {
+            level: 'high', tag: 'Fake School URL', quote: 'http://csmz-grant.xyz/claim',
+            explain: 'Official university websites end in .edu.cn; cheap .xyz domains are widely used for phishing pages.',
+            action: 'Do not click the link. Verify directly via www.csmzxy.edu.cn or your international student advisor.'
+          },
+          {
+            level: 'high', tag: 'Bank Card & OTP', quote: 'bank card number and SMS verification code',
+            explain: 'Sharing a card number plus an SMS code allows unauthorized withdrawals.',
+            action: 'Never submit bank details or OTP codes. If already entered, freeze your card and call Campus Security at 0731-88272110.'
+          },
+          {
+            level: 'warn', tag: 'Urgency Pressure', quote: 'before 24:00 tonight',
+            explain: 'Artificial deadlines push students to act before checking with teachers.',
+            action: 'Pause immediately and screenshot the message to confirm with your advisor.'
+          }
+        ],
+        next: 'Do not click or fill in any details. Inform your advisor or call Campus Security at 0731-88272110 to verify.',
+        reply: 'Heads up: This "scholarship claim link" uses an unofficial .xyz domain and asks for bank card + SMS code. Please do NOT click it—verify via your advisor or csmzxy.edu.cn.'
+      }
+    },
+    {
+      label: 'Part-time',
+      text: 'Campus part-time job! Use your phone to earn 300 RMB/day easily. Prepay 199 RMB to place a test order, principal + commission refunded right after! Add WeChat 138xxxx8888, limited spots.',
+      analysis: {
+        level: 'high',
+        tag: 'High Risk · Task Prepayment Trap',
+        title: 'Upfront prepayment + unrealistic daily pay signals',
+        summary: 'Combines unusually high pay, upfront prepayment, and moving off-platform to private WeChat—classic task-scam traits.',
+        points: [
+          {
+            level: 'high', tag: 'Prepayment Required', quote: 'Prepay 199 RMB to place a test order',
+            explain: 'Legitimate campus jobs never require students to prepay money or buy orders.',
+            action: 'Stop immediately and never transfer deposits or scan payment QR codes.'
+          },
+          {
+            level: 'warn', tag: 'Too Good to Be True', quote: 'earn 300 RMB/day easily',
+            explain: 'Abnormally high pay for zero-skill phone tasks is a standard lure.',
+            action: 'Remember: free lunches do not exist. Check campus career services for legal part-time work.'
+          },
+          {
+            level: 'warn', tag: 'Off-Platform Chat', quote: 'Add WeChat 138xxxx8888',
+            explain: 'Moving to private chat removes platform protection and makes recovery difficult.',
+            action: 'Do not add unknown recruiters. If you already paid, save screenshots and call Campus Security at 0731-88272110.'
+          }
+        ],
+        next: 'Ignore and leave the chat group. If any money was sent, save evidence and call Campus Security (0731-88272110) or 110.',
+        reply: 'Warning: This "300 RMB/day prepay task" shows classic part-time scam patterns. Do not prepay or add the contact—verify with your advisor first.'
+      }
+    },
+    {
+      label: 'Fake Teacher',
+      text: '[Class Notice] I am Teacher Wang, your new advisor. Please pay the 260 RMB lab material fee before 17:00 by scanning my personal QR code. Add your name and do not spam the group chat.',
+      analysis: {
+        level: 'high',
+        tag: 'High Risk · Impersonated Staff Fee',
+        title: 'Personal QR code payment + urgency + chat restriction',
+        summary: 'Chat avatars and display names are easily copied. University fees are paid through official finance portals, not personal QR codes.',
+        points: [
+          {
+            level: 'high', tag: 'Personal QR Fee', quote: 'scanning my personal QR code',
+            explain: 'Official tuition and lab fees go through university finance channels, never personal transfers.',
+            action: 'Do not scan or pay. Verify directly via your advisor\'s known phone number or office.'
+          },
+          {
+            level: 'high', tag: 'New Identity + Silence', quote: 'do not spam the group chat',
+            explain: 'Asking students not to discuss in the group stops classmates from spotting the impersonation.',
+            action: 'Call your known advisor or class monitor directly to confirm.'
+          },
+          {
+            level: 'warn', tag: 'Tight Deadline', quote: 'before 17:00',
+            explain: 'Short deadlines pressure students into paying before verifying.',
+            action: 'Never transfer money until confirmed face-to-face or via official university notice.'
+          }
+        ],
+        next: 'Do not scan the QR code. Call your advisor directly or contact Campus Security at 0731-88272110.',
+        reply: 'Alert: The message asking to scan a personal QR code for a 260 RMB material fee looks suspicious. Do NOT pay until we confirm directly with our advisor.'
+      }
+    },
+    {
+      label: 'Parcel Refund',
+      text: 'Your express parcel was lost in transit. We will issue a double refund. Visit https://kuaidi-pei.top/refund and submit your passport/ID number and bank card details.',
+      analysis: {
+        level: 'high',
+        tag: 'High Risk · Fake Parcel Refund',
+        title: 'Suspicious .top domain + ID & bank card request',
+        summary: 'Real delivery refunds happen inside your shopping app and never ask for passport/ID or bank card details on an external .top website.',
+        points: [
+          {
+            level: 'high', tag: 'Unofficial Domain', quote: 'https://kuaidi-pei.top/refund',
+            explain: 'Courier companies do not use cheap .top links for customer refunds.',
+            action: 'Do not open the link. Check your order status directly inside Taobao/JD or the official app.'
+          },
+          {
+            level: 'high', tag: 'Sensitive ID Request', quote: 'passport/ID number and bank card details',
+            explain: 'Standard refunds return automatically to the original payment method without collecting IDs.',
+            action: 'Never submit passport, ID, or bank card information on external web forms.'
+          },
+          {
+            level: 'warn', tag: 'Double Refund Lure', quote: 'double refund',
+            explain: 'Promising 2x/3x compensation is a common hook to get you to click.',
+            action: 'Verify all parcel issues only inside the official shopping platform.'
+          }
+        ],
+        next: 'Ignore the link and check tracking inside your official shopping app. If unsure, call Campus Security at 0731-88272110.',
+        reply: 'Heads up: Do not click "lost parcel double refund" SMS links. Always check refunds inside the original shopping app only.'
+      }
+    },
+    {
+      label: 'AI Call',
+      text: 'Hey, my mobile banking is locked and I urgently need 3200 RMB for dorm rent. Please transfer to my friend\'s card now, I will pay you back tonight. I just sent a short video so you know it is me.',
+      analysis: {
+        level: 'high',
+        tag: 'High Risk · Account Takeover / AI Deepfake',
+        title: 'Urgent money request + unfamiliar card + short video proof',
+        summary: 'AI face-swap and voice cloning can mimic friends in seconds. Never transfer money based only on a short video or chat message.',
+        points: [
+          {
+            level: 'high', tag: 'Urgent Transfer', quote: 'urgently need 3200 RMB for dorm rent',
+            explain: 'Urgent borrowing to a third-party card is a classic hijacked-account scam pattern.',
+            action: 'Stop any transfer until you verify your friend\'s identity through another channel.'
+          },
+          {
+            level: 'high', tag: 'Short Video Proof', quote: 'sent a short video so you know it is me',
+            explain: 'Brief or laggy clips can be synthesized with AI face/voice tools.',
+            action: 'Call your friend\'s saved phone number directly or meet in person before sending money.'
+          },
+          {
+            level: 'warn', tag: 'Third-Party Account', quote: 'transfer to my friend\'s card',
+            explain: 'Scammers direct funds to mule accounts that do not match your friend\'s real name.',
+            action: 'Alert your friend via phone/dorm mate to check if their account was hacked.'
+          }
+        ],
+        next: 'Call your friend\'s saved phone number directly or confirm in person. Never transfer to an unverified card. For help, call Campus Security at 0731-88272110.',
+        reply: 'Reminder: If a friend sends a short video urgently asking to transfer money to another card, verify by phone call or in person first—accounts can be hacked or spoofed with AI.'
+      }
+    },
+    {
+      label: 'Official Notice',
+      text: 'Notice from School of Software, Changsha Social Work College: Please submit entries for the 6th Campus Cyber Culture Festival via https://www.csmzxy.edu.cn before Nov 20. Contact: Student Affairs Office, no fee required.',
+      analysis: {
+        level: 'safe',
+        tag: 'No Obvious Risk · Still Verify',
+        title: 'No obvious red flags found; still confirm on official site',
+        summary: 'Uses the official .edu.cn domain, names a verifiable campus office, and requests no money or sensitive data. Still confirm on the official portal.',
+        points: [
+          {
+            level: 'safe', tag: 'Official .edu.cn URL', quote: 'https://www.csmzxy.edu.cn',
+            explain: '.edu.cn domains belong to verified Chinese educational institutions.',
+            action: 'Type www.csmzxy.edu.cn manually in your browser to double-check the announcement.'
+          }
+        ],
+        next: 'No high-risk signals detected, though we still recommend confirming on www.csmzxy.edu.cn or with your advisor.',
+        reply: 'FYI: Official notice posted—please check www.csmzxy.edu.cn directly for full requirements.'
+      }
+    }
+  ];
+
+  function getActiveSamples() {
+    return isEn() ? SAMPLES_EN : SAMPLES;
+  }
+
   /* =========================================================================
      4. 本地规则引擎（每条自带 action：回答“下一步怎么做”）
      ========================================================================= */
 
   var LOCAL_RULES = [
     {
-      level: 'high', tag: '非官方陌生网址',
+      level: 'high', tag: '非官方陌生网址', tagEn: 'Suspicious URL',
       re: /(?:https?:\/\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:xyz|top|tk|cc|icu|buzz|cyou|work|club|vip|shop|link|online|site|live)(?:\/[^\s，。；、）)】\]]*)?/i,
       explain: '这类小后缀域名注册门槛低、易更换，学校官网、银行和正规电商通常不会使用。',
-      action: '不要点击该链接，自行打开学校官网 csmzxy.edu.cn 或官方 App 核实。'
+      explainEn: 'Unofficial low-cost domains (.xyz/.top/.vip) are rarely used by universities or banks and are common in phishing.',
+      action: '不要点击该链接，自行打开学校官网 csmzxy.edu.cn 或官方 App 核实。',
+      actionEn: 'Do not click this link. Open csmzxy.edu.cn or the official app directly to verify.'
     },
     {
-      level: 'high', tag: '索要短信验证码',
+      level: 'high', tag: '索要短信验证码', tagEn: 'OTP / SMS Code',
       re: /(短信验证码|验证码|校验码|动态密码|动态口令)/,
       explain: '短信验证码属于账户资金安全核心凭证，正规部门不会向学生索要。',
-      action: '切勿向任何人或陌生网页提供验证码；如已泄露请立刻联系银行挂失并拨打 96110。'
+      explainEn: 'SMS verification codes protect your funds; official departments never ask for them.',
+      action: '切勿向任何人或陌生网页提供验证码；如已泄露请立刻联系银行挂失并拨打学校保卫部电话0731-88272110。',
+      actionEn: 'Never share OTP codes. If exposed, freeze your card and call Campus Security at 0731-88272110.'
     },
     {
-      level: 'high', tag: '索要银行卡/身份证',
+      level: 'high', tag: '索要银行卡/身份证', tagEn: 'Card / ID Request',
       re: /(银行卡号|银行卡信息|身份证号|身份证正反面|支付密码|登录密码)/,
       explain: '正规助学金发放或平台退款一般无需在陌生链接中收集全套卡号、身份证号与密码。',
-      action: '不要填写或发送任何个人敏感证件及银行卡信息，先联系辅导员核实。'
+      explainEn: 'Official grants and refunds do not collect bank card numbers, IDs, or passwords via external links.',
+      action: '不要填写或发送任何个人敏感证件及银行卡信息，及时告知辅导员核实。',
+      actionEn: 'Do not enter card numbers, passport/ID details, or passwords. Inform your advisor first.'
     },
     {
-      level: 'high', tag: '刷单垫付套路',
+      level: 'high', tag: '刷单垫付套路', tagEn: 'Prepayment Task',
       re: /(刷单|刷好评|垫付|刷信誉|做任务返利)/,
       explain: '刷单属于违规行为，“先垫付后返佣”是高校高发的电信诈骗常见手法。',
-      action: '立刻停止参与并拉黑对方，切勿垫付资金；想找兼职请走学校勤工助学渠道。'
+      explainEn: 'Prepaying money for "order tasks" or fake reviews is a classic campus scam pattern.',
+      action: '立刻停止参与并拉黑对方，切勿垫付资金；想找兼职请走学校勤工助学渠道。',
+      actionEn: 'Stop immediately and do not prepay any money. Use official campus job channels only.'
     },
     {
-      level: 'high', tag: '屏幕共享风险',
+      level: 'high', tag: '屏幕共享风险', tagEn: 'Screen Sharing',
       re: /(屏幕共享|共享屏幕|远程控制|远程协助|下载会议软件)/,
       explain: '开启屏幕共享会暴露手机收到的支付密码与短信验证码，存在极高盗刷风险。',
-      action: '立即拒绝并挂断通话，关闭任何陌生远程协助或会议软件。'
+      explainEn: 'Screen sharing exposes your banking PINs and SMS verification codes in real time.',
+      action: '立即拒绝并挂断通话，关闭任何陌生远程协助或会议软件。',
+      actionEn: 'Hang up immediately and never enable screen sharing or remote control apps.'
     },
     {
-      level: 'high', tag: '高息保本承诺',
+      level: 'high', tag: '高息保本承诺', tagEn: 'Guaranteed Return',
       re: /(保本保息|稳赚不赔|高额回报|高息|高收益|内部消息)/,
       explain: '承诺保本高息或所谓“内部稳赚渠道”常见于非法集资与投资理财类骗局。',
-      action: '不要转账投资，涉及理财请通过正规持牌金融机构或先与家人商量。'
+      explainEn: 'Promises of guaranteed high returns or insider tips are strong indicators of investment fraud.',
+      action: '不要转账投资，涉及理财请通过正规持牌金融机构或先与家人商量。',
+      actionEn: 'Do not transfer investment funds. Verify with licensed banks or family first.'
     },
     {
-      level: 'high', tag: '冒充公检法话术',
+      level: 'high', tag: '冒充公检法话术', tagEn: 'Fake Police / Authority',
       re: /(安全账户|公检法|涉嫌洗钱|资金审查|通缉令)/,
       explain: '公安机关不会通过电话或社交软件办案，也不存在所谓“安全账户”。',
-      action: '立刻挂断电话，直接拨打 110 或 96110 核实，切勿转账。'
+      explainEn: 'Police and authorities never handle cases via phone transfers or "safe accounts".',
+      action: '立刻挂断电话，直接拨打学校保卫部电话0731-88272110或110核实，切勿转账。',
+      actionEn: 'Hang up immediately and call Campus Security (0731-88272110) or 110 to verify.'
     },
     {
-      level: 'high', tag: '夸大疗效宣传',
+      level: 'high', tag: '夸大疗效宣传', tagEn: 'Miracle Cure Claim',
       re: /(根治|神药|包治|无副作用|特效药|三天见效|药到病除)/,
       explain: '慢性病难以短期“根治”，宣称绝对“无副作用”不符合规范医疗宣传。',
-      action: '提醒家里长辈不要轻信下单，购药请前往正规医院或药店遵医嘱。'
+      explainEn: 'Claims of instant "miracle cures" with zero side effects violate medical facts.',
+      action: '提醒家里长辈不要轻信下单，购药请前往正规医院或药店遵医嘱。',
+      actionEn: 'Advise family not to order; consult licensed hospitals or doctors.'
     },
     {
-      level: 'high', tag: '催促转账汇款',
+      level: 'high', tag: '催促转账汇款', tagEn: 'Urgent Transfer',
       re: /(先转我|转我|转账|汇款|打款|借钱|收款码)/,
       explain: '只要涉及资金转出或扫描个人收款码，都必须先核实对方真实身份与官方依据。',
-      action: '暂停转账！先通过对方常用手机号电话核实本人，或联系辅导员确认。'
+      explainEn: 'Any request to transfer money or scan a personal QR code requires direct identity verification.',
+      action: '暂停转账！先通过对方常用手机号电话核实本人，或及时告知辅导员确认。',
+      actionEn: 'Pause! Verify the person via a direct phone call or ask your advisor before paying.'
     },
     {
-      level: 'warn', tag: '诱导点击领取',
+      level: 'warn', tag: '诱导点击领取', tagEn: 'Click-to-Claim Lure',
       re: /(点击链接|点此|戳我|戳这里|点击.{0,6}(?:领取|查看|进入|打开))/,
       explain: '将“立即点击”与“领取补贴/赔付/解冻”绑定，常见于钓鱼引导话术。',
-      action: '不要直接点击消息内链接，请通过官方 App 或学校官网自行查询。'
+      explainEn: 'Urging you to click a link to claim grants or refunds is a typical phishing lure.',
+      action: '不要直接点击消息内链接，请通过官方 App 或学校官网自行查询。',
+      actionEn: 'Do not click embedded links; check inside the official app or website directly.'
     },
     {
-      level: 'warn', tag: '陌生扫码引导',
+      level: 'warn', tag: '陌生扫码引导', tagEn: 'Unknown QR Code',
       re: /(扫码|扫一扫|扫二维码|关注领取|免费领)/,
       explain: '来路不明的二维码可能跳转至仿冒页面或引导进入刷单群。',
-      action: '先不要扫码，核实二维码来源是否为学校官方或正规渠道。'
+      explainEn: 'Unverified QR codes can lead to phishing forms or scam chat groups.',
+      action: '先不要扫码，核实二维码来源是否为学校官方或正规渠道。',
+      actionEn: 'Do not scan unverified QR codes until confirmed through official channels.'
     },
     {
-      level: 'warn', tag: '异常高薪兼职',
+      level: 'warn', tag: '异常高薪兼职', tagEn: 'Unrealistic Pay',
       re: /(日结|日赚|日入|轻松月入|动动手指|躺赚|月入过万)/,
       explain: '报酬明显高于常规市场水平且号称零门槛，往往是兼职引流骗局的诱饵。',
-      action: '先核实招聘方资质，凡要求交押金、培训贷或垫付资金的一律拒绝。'
+      explainEn: 'Easy high daily pay with no skills required is a common recruitment scam bait.',
+      action: '先核实招聘方资质，凡要求交押金、培训贷或垫付资金的一律拒绝。',
+      actionEn: 'Refuse any job asking for deposits, loans, or prepayments.'
     },
     {
-      level: 'warn', tag: '制造紧迫催促',
+      level: 'warn', tag: '制造紧迫催促', tagEn: 'Artificial Urgency',
       re: /(24\s*点前|17\s*点前|今天截止|名额有限|先到先得|逾期|最后\s*\d+\s*(?:份|个|名)|马上)/,
       explain: '用倒计时和紧迫感催促快速操作，容易让人忽略核实步骤。',
-      action: '先缓一缓，把消息转发给辅导员或室友一起核实后再决定。'
+      explainEn: 'Countdown deadlines create panic so you skip checking with others.',
+      action: '先缓一缓，把消息转发给辅导员或室友一起核实后再决定。',
+      actionEn: 'Slow down and check with your advisor or classmates before acting.'
     },
     {
-      level: 'safe', tag: '学校官方域名',
+      level: 'safe', tag: '学校官方域名', tagEn: 'Official .edu.cn',
       re: /(?:[a-z0-9-]+\.)+edu\.cn/i,
       explain: 'edu.cn 是教育机构专属域名，符合高校官方信息来源特征。',
-      action: '仍建议手动输入学校官网地址核对通知原文，确保未被混淆仿冒。'
+      explainEn: '.edu.cn is reserved for official Chinese universities.',
+      action: '仍建议手动输入学校官网地址核对通知原文，确保未被混淆仿冒。',
+      actionEn: 'Still type the official university URL manually to verify the original notice.'
+    }
+  ];
+
+  var LOCAL_RULES_EN = [
+    {
+      level: 'high', tag: 'Suspicious Domain',
+      re: /(?:https?:\/\/)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:xyz|top|tk|cc|icu|buzz|cyou|work|club|vip|shop|link|online|site|live)(?:\/[^\s,.;)]*)?/i,
+      explain: 'Unofficial low-cost domains (.xyz/.top/.vip) are rarely used by universities or banks and are frequent phishing links.',
+      action: 'Do not click this link. Visit csmzxy.edu.cn or the official app directly.'
+    },
+    {
+      level: 'high', tag: 'OTP / Verification Code',
+      re: /\b(?:otp|sms\s*code|verification\s*code|security\s*code|passcode|pin\s*code)\b/i,
+      explain: 'Verification codes protect your bank account; legitimate school offices never request them.',
+      action: 'Never share OTP codes. If already shared, freeze your card and call Campus Security at 0731-88272110.'
+    },
+    {
+      level: 'high', tag: 'Card / Passport Info',
+      re: /\b(?:bank\s*card|card\s*number|passport\s*number|id\s*number|cvv|password)\b/i,
+      explain: 'Official scholarships and parcel refunds do not collect bank card numbers or passport IDs via external forms.',
+      action: 'Do not submit financial or passport details. Inform your advisor first.'
+    },
+    {
+      level: 'high', tag: 'Prepayment / Task Scam',
+      re: /\b(?:prepay|deposit\s*first|commission|brushing|place\s*(?:a\s*)?test\s*order|refunded\s*right\s*after)\b/i,
+      explain: 'Requiring an upfront deposit or test order before paying commission is a classic task scam.',
+      action: 'Stop immediately and never send prepayments. Contact Campus Security (0731-88272110) if you already paid.'
+    },
+    {
+      level: 'high', tag: 'Screen Share Risk',
+      re: /\b(?:screen\s*shar(?:e|ing)|remote\s*control|anydesk|teamviewer|zoom\s*share)\b/i,
+      explain: 'Screen sharing lets scammers watch your banking PINs and SMS verification codes live.',
+      action: 'Hang up immediately and refuse any screen sharing or remote control request.'
+    },
+    {
+      level: 'high', tag: 'Fake Authority / Visa Threat',
+      re: /\b(?:safe\s*account|visa\s*(?:suspended|revoked|cancelled)|deportation|money\s*laundering|arrest\s*warrant|immigration\s*police)\b/i,
+      explain: 'Police and immigration offices never ask for money transfers to a "safe account" over phone or chat.',
+      action: 'Hang up immediately and call Campus Security (0731-88272110) or 110, and inform the International Office.'
+    },
+    {
+      level: 'high', tag: 'Urgent Money Transfer',
+      re: /\b(?:transfer\s*(?:to|now|money)|wire\s*money|personal\s*qr|scan\s*(?:my|the)\s*qr|send\s*\d+\s*(?:rmb|yuan|usd))\b/i,
+      explain: 'Requests for urgent transfers or personal QR payments must always be verified independently.',
+      action: 'Pause any payment and verify by calling the person directly or checking with your advisor.'
+    },
+    {
+      level: 'warn', tag: 'Artificial Urgency',
+      re: /\b(?:urgent|before\s*\d{1,2}:?\d{0,2}|tonight|forfeited|limited\s*spots|act\s*now|expires?\s*today|do\s*not\s*(?:tell|spam))\b/i,
+      explain: 'Urgent deadlines and secrecy pressure you to act before verifying.',
+      action: 'Slow down and confirm with your advisor or Campus Security (0731-88272110).'
+    },
+    {
+      level: 'warn', tag: 'Too Good to Be True',
+      re: /\b(?:double\s*refund|triple\s*refund|guaranteed\s*return|easy\s*money|earn\s*\d+\s*(?:rmb|yuan|usd)\s*\/\s*day)\b/i,
+      explain: 'Unusually high rewards or double refunds are common hooks for phishing and advance-fee scams.',
+      action: 'Remember: if it sounds too good to be true, stay alert and verify via official channels.'
+    },
+    {
+      level: 'safe', tag: 'Official .edu.cn',
+      re: /(?:[a-z0-9-]+\.)+edu\.cn/i,
+      explain: '.edu.cn is an official Chinese higher-education domain.',
+      action: 'Still type the URL manually in your browser to verify the original announcement.'
     }
   ];
 
   function findSampleByText(text) {
-    var t = String(text || '').replace(/\s+/g, '');
-    for (var i = 0; i < SAMPLES.length; i++) {
-      if (SAMPLES[i].text.replace(/\s+/g, '') === t) return SAMPLES[i];
+    var tNorm = String(text || '').replace(/\s+/g, '');
+    var pools = isEn() ? [SAMPLES_EN, SAMPLES] : [SAMPLES, SAMPLES_EN];
+    for (var p = 0; p < pools.length; p++) {
+      for (var i = 0; i < pools[p].length; i++) {
+        if (pools[p][i].text.replace(/\s+/g, '') === tNorm) return pools[p][i];
+      }
     }
     return null;
   }
@@ -711,6 +1246,7 @@
   function localVerify(text) {
     var raw = String(text || '');
     var ragMatches = localRetrieveKb(raw, 2);
+    var en = isEn();
     var hit = findSampleByText(raw);
     if (hit) {
       var copy = {};
@@ -723,23 +1259,32 @@
 
     var points = [];
     var seenQuote = {};
+    var ruleSets = en ? [LOCAL_RULES_EN, LOCAL_RULES] : [LOCAL_RULES, LOCAL_RULES_EN];
 
-    LOCAL_RULES.forEach(function (rule) {
-      var m = rule.re.exec(raw);
-      if (!m) return;
-      var quote = m[0];
-      if (!quote || !quote.trim()) return;
-      if (seenQuote[quote]) return;
-      // 跳过与已选重复的区间
-      var overlap = points.some(function (p) {
-        var a = raw.indexOf(p.quote);
-        var b = raw.indexOf(quote);
-        if (a === -1 || b === -1) return false;
-        return !(b + quote.length <= a || a + p.quote.length <= b);
+    ruleSets.forEach(function (rules, setIdx) {
+      rules.forEach(function (rule) {
+        var m = rule.re.exec(raw);
+        if (!m) return;
+        var quote = m[0];
+        if (!quote || !quote.trim()) return;
+        if (seenQuote[quote]) return;
+        var overlap = points.some(function (p) {
+          var a = raw.indexOf(p.quote);
+          var b = raw.indexOf(quote);
+          if (a === -1 || b === -1) return false;
+          return !(b + quote.length <= a || a + p.quote.length <= b);
+        });
+        if (overlap) return;
+        seenQuote[quote] = true;
+        var useEnText = en && (setIdx === 0 || !!rule.tagEn);
+        points.push({
+          level: rule.level,
+          tag: useEnText ? (rule.tagEn || rule.tag) : rule.tag,
+          quote: quote,
+          explain: useEnText ? (rule.explainEn || rule.explain) : rule.explain,
+          action: useEnText ? (rule.actionEn || rule.action || '') : (rule.action || '')
+        });
       });
-      if (overlap) return;
-      seenQuote[quote] = true;
-      points.push({ level: rule.level, tag: rule.tag, quote: quote, explain: rule.explain, action: rule.action || '' });
     });
 
     var hasHigh = points.some(function (p) { return p.level === 'high'; });
@@ -748,29 +1293,41 @@
     if (!points.length) {
       return {
         level: 'safe',
-        tag: '暂未发现明显风险 · 仍请核实',
-        title: '暂未发现明显风险特征，仍建议通过官方渠道核实',
-        summary: '当前文本未命中常见高危套路，但辅助识别不能替代人工核实。凡涉及转账、银行卡、验证码或助学金，仍请先联系辅导员或学校官方渠道确认。',
+        tag: en ? LEVEL_TAG_EN.safe : '暂未发现明显风险 · 仍请核实',
+        title: en ? 'No obvious risk signals detected; still verify officially' : '暂未发现明显风险特征，仍建议通过官方渠道核实',
+        summary: en
+          ? 'No common scam patterns matched, but automated screening is for reference only. For any transfers, bank cards, OTP codes, or grants, verify with your advisor or Campus Security (0731-88272110).'
+          : '当前文本未命中常见高危套路，但辅助识别仅作参考。凡涉及转账、银行卡、验证码或助学金，仍请及时告知辅导员或拨打学校保卫部电话0731-88272110核实。',
         points: [],
-        next: '如消息涉及转账、点链接或提交个人信息，请先向辅导员、学校官网（csmzxy.edu.cn）或拨打 96110 核实后再操作。',
-        reply: CLASS_GROUP_TEMPLATE
+        next: en
+          ? 'If this involves payments, links, or personal info, verify with your advisor, csmzxy.edu.cn, or Campus Security at 0731-88272110.'
+          : '如消息涉及转账、点链接或提交个人信息，请先向辅导员、学校官网（csmzxy.edu.cn）或拨打学校保卫部电话0731-88272110核实后再操作。',
+        reply: en ? CLASS_GROUP_TEMPLATE_EN : CLASS_GROUP_TEMPLATE
       };
     }
 
     var level = hasHigh ? 'high' : (hasWarn ? 'warn' : 'safe');
 
-    var titles = {
+    var titles = en ? {
+      high: points.length + ' high-risk signal(s) detected — pause immediately',
+      warn: points.length + ' suspicious signal(s) detected — verify first',
+      safe: 'No high-risk signals detected; still verify officially'
+    } : {
       high: '检测到 ' + points.length + ' 处高风险特征，请立即暂停操作',
       warn: '检测到 ' + points.length + ' 处可疑特征，请先核实真伪',
       safe: '暂未发现明显高危特征，仍建议通过官方渠道核实'
     };
-    var tags = {
+    var tags = en ? LEVEL_TAG_EN : {
       high: '高风险 · 请暂停操作并核实',
       warn: '可疑 · 请先向官方渠道核实',
       safe: '暂未发现明显风险 · 仍请核实'
     };
-    var summarys = {
-      high: '原文命中 ' + points.length + ' 处典型涉诈高风险特征（如陌生链接、索要敏感信息或催促转账），切勿急于操作，请立即联系辅导员或拨打 96110 核实。',
+    var summarys = en ? {
+      high: 'Detected ' + points.length + ' typical scam indicator(s) (such as unofficial links, OTP requests, or urgent transfers). Pause now and inform your advisor or call Campus Security at 0731-88272110.',
+      warn: 'Detected ' + points.length + ' suspicious signal(s) (such as urgency or unusual promises). Confirm via official campus channels before acting.',
+      safe: 'No common high-risk scam patterns matched, though we still recommend checking official sources.'
+    } : {
+      high: '原文命中 ' + points.length + ' 处典型涉诈高风险特征（如陌生链接、索要敏感信息或催促转账），切勿急于操作，请及时告知辅导员或拨打学校保卫部电话0731-88272110核实。',
       warn: '原文发现 ' + points.length + ' 处可疑信号（如催促、陌生引导或异常承诺），建议先通过学校官网或联系老师确认后再处理。',
       safe: '当前文本暂未命中常见高危套路，仍建议通过学校官网或官方渠道二次确认来源。'
     };
@@ -782,12 +1339,16 @@
       summary: summarys[level],
       points: points,
       ragMatches: ragMatches,
-      next: hasHigh
-        ? '请立即停止点击链接、填写信息或转账！将消息截屏发给辅导员核实，或直接拨打国家反诈专线 96110；如已转账或泄露验证码，请立刻挂失银行卡并拨打 110。'
-        : '建议先通过官方渠道核实一遍：校内通知找辅导员或登录 csmzxy.edu.cn，网购快递在原购物 App 内查询官方客服。',
-      reply: '提醒一下：这条消息存在可疑风险特征（' +
-        points.slice(0, 3).map(function (p) { return p.tag; }).join('、') +
-        '），同学们先不要点链接、不要转账、不要填验证码，请通过辅导员或学校官方渠道核实后再操作。'
+      next: en
+        ? (hasHigh
+          ? 'Stop clicking links, entering info, or transferring money! Inform your advisor or call Campus Security at 0731-88272110. If you already transferred money or shared an OTP, freeze your bank card and call 110.'
+          : 'Verify through official channels first: ask your advisor, check csmzxy.edu.cn, or call Campus Security at 0731-88272110.')
+        : (hasHigh
+          ? '请立即停止点击链接、填写信息或转账！将消息截屏及时告知辅导员核实，或直接拨打学校保卫部电话0731-88272110；如已转账或泄露验证码，请立刻挂失银行卡并拨打 110。'
+          : '建议先通过官方渠道核实一遍：校内通知找辅导员、拨打学校保卫部电话0731-88272110或登录 csmzxy.edu.cn，网购快递在原购物 App 内查询官方客服。'),
+      reply: en
+        ? ('Heads up: This message shows suspicious traits (' + points.slice(0, 3).map(function (p) { return p.tag; }).join(', ') + '). Do not click links, transfer money, or share OTP codes—verify with your advisor or Campus Security (0731-88272110).')
+        : ('提醒一下：这条消息存在可疑风险特征（' + points.slice(0, 3).map(function (p) { return p.tag; }).join('、') + '），同学们先不要点链接、不要转账、不要填验证码，请及时告知辅导员或拨打学校保卫部电话0731-88272110核实后再操作。')
     };
   }
 
@@ -837,12 +1398,19 @@
     if (p && p.action) return p.action;
     var lv = p && p.level;
     var txt = String((p && p.tag) || '') + ' ' + String((p && p.quote) || '');
+    if (isEn()) {
+      if (/url|domain|link|click|网址|域名|链接/i.test(txt)) return 'Do not click this link. Visit csmzxy.edu.cn or the official app directly.';
+      if (/otp|code|card|passport|id|验证码|银行卡|身份证/i.test(txt)) return 'Never share card numbers, IDs, or OTP codes. Call Campus Security at 0731-88272110.';
+      if (/transfer|pay|deposit|qr|转账|汇款|借钱|收款码|垫付|刷单/i.test(txt)) return 'Pause any transfer and verify directly with your advisor or the person by phone.';
+      if (lv === 'safe') return 'Still double-check the original notice on csmzxy.edu.cn or with your advisor.';
+      return 'Do not act on this message yet. Inform your advisor or call Campus Security at 0731-88272110.';
+    }
     if (/网址|域名|链接|点击/.test(txt)) return '不要点击该链接，自行打开学校官网 csmzxy.edu.cn 或官方 App 核实。';
-    if (/验证码|银行卡|身份证|密码/.test(txt)) return '切勿填写银行卡号、身份证或短信验证码，直接联系辅导员或拨打 96110。';
+    if (/验证码|银行卡|身份证|密码/.test(txt)) return '切勿填写银行卡号、身份证或短信验证码，及时告知辅导员或拨打学校保卫部电话0731-88272110。';
     if (/转账|汇款|借钱|押金|收款码|垫付|刷单/.test(txt)) return '暂停转账或垫付，先通过电话或当面核实对方身份与官方依据。';
     if (/视频|换脸|语音/.test(txt)) return '直接拨打对方平时保存的手机号核实本人，不要仅凭短视频转账。';
     if (lv === 'safe') return '仍建议自行前往学校官网或联系辅导员复核原文信息。';
-    return '暂不按消息要求操作，先联系辅导员、学校保卫处或拨打 96110 核实。';
+    return '暂不按消息要求操作，及时告知辅导员或拨打学校保卫部电话0731-88272110核实。';
   }
 
   function renderPoints(points) {
@@ -850,9 +1418,9 @@
     if (!list) return;
     if (!points || !points.length) {
       list.innerHTML = '<div class="point-item"><div class="point-stack">' +
-        '<div class="point-stack-quote">暂未命中常见高危特征</div>' +
-        '<div class="point-stack-why">当前未发现典型仿冒域名、索要验证码或刷单话术。</div>' +
-        '<div class="point-stack-act">建议：涉及转账、助学金或敏感信息，仍请联系辅导员或官网核实。</div>' +
+        '<div class="point-stack-quote">' + escapeHtml(t('暂未命中常见高危特征', 'No common high-risk traits matched')) + '</div>' +
+        '<div class="point-stack-why">' + escapeHtml(t('当前未发现典型仿冒域名、索要验证码或刷单话术。', 'No typical phishing domains, OTP requests, or task-scam patterns were found.')) + '</div>' +
+        '<div class="point-stack-act">' + escapeHtml(t('建议：涉及转账、助学金或敏感信息，仍请及时告知辅导员或拨打学校保卫部电话0731-88272110核实。', 'Action: For transfers, scholarships, or sensitive info, still verify with your advisor or Campus Security (0731-88272110).')) + '</div>' +
         '</div></div>';
       return;
     }
@@ -862,11 +1430,11 @@
       return '<div class="point-item" data-idx="' + i + '" tabindex="0">' +
         '<div class="point-stack">' +
           '<div class="point-stack-head">' +
-            '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || '可疑') + '</span>' +
-            '<span class="point-stack-quote">' + escapeHtml(p.quote || '全文特征') + '</span>' +
+            '<span class="point-tag ' + cls + '">' + escapeHtml(p.tag || t('可疑', 'Suspicious')) + '</span>' +
+            '<span class="point-stack-quote">' + escapeHtml(p.quote || t('全文特征', 'Overall pattern')) + '</span>' +
           '</div>' +
-          '<div class="point-stack-why">' + escapeHtml(p.explain || '存在涉网风险信号，需谨慎核实。') + '</div>' +
-          '<div class="point-stack-act">建议：' + escapeHtml(actionText) + '</div>' +
+          '<div class="point-stack-why">' + escapeHtml(p.explain || t('存在涉网风险信号，需谨慎核实。', 'Contains suspicious traits that require verification.')) + '</div>' +
+          '<div class="point-stack-act">' + escapeHtml(t('建议：', 'Action: ')) + escapeHtml(actionText) + '</div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -883,17 +1451,19 @@
     }
     var ragSummary = $('#rag-summary');
     if (ragSummary) {
-      var ids = matches.map(function (m) { return m.id || 'KB'; }).join('、');
-      ragSummary.textContent = '查看校本反诈参考依据（已匹配 ' + matches.length + ' 条：' + ids + '）';
+      var ids = matches.map(function (m) { return m.id || 'KB'; }).join(isEn() ? ', ' : '、');
+      ragSummary.textContent = isEn()
+        ? ('Reference campus rules (' + matches.length + ' matched: ' + ids + ')')
+        : ('查看校本反诈参考依据（已匹配 ' + matches.length + ' 条：' + ids + '）');
     }
     list.innerHTML = matches.map(function (m) {
       var jump = m.archiveId
-        ? '<button type="button" class="rag-jump" data-open-archive="' + escapeHtml(m.archiveId) + '">查看完整校本案卷 ' + escapeHtml(m.archiveId) + ' →</button>'
+        ? '<button type="button" class="rag-jump" data-open-archive="' + escapeHtml(m.archiveId) + '">' + escapeHtml(t('查看完整校本案卷 ' + m.archiveId + ' →', 'Open Case ' + m.archiveId + ' →')) + '</button>'
         : '';
       return '<div class="rag-item">' +
         '<div class="rag-head"><span class="rag-title"><span class="rag-id">' + escapeHtml(m.id || 'KB') + '</span>' + escapeHtml(m.title || '') + '</span></div>' +
-        (m.source ? '<p class="rag-source">来源：' + escapeHtml(m.source) + '</p>' : '') +
-        (m.basis ? '<p class="rag-basis">依据：' + escapeHtml(m.basis) + '</p>' : '') +
+        (m.source ? '<p class="rag-source">' + escapeHtml(t('来源：', 'Source: ')) + escapeHtml(m.source) + '</p>' : '') +
+        (m.basis ? '<p class="rag-basis">' + escapeHtml(t('依据：', 'Basis: ')) + escapeHtml(m.basis) + '</p>' : '') +
         jump +
         '</div>';
     }).join('');
@@ -909,9 +1479,10 @@
 
   function updateReplyBox() {
     var r = state.lastResult;
+    var defaultTpl = isEn() ? CLASS_GROUP_TEMPLATE_EN : CLASS_GROUP_TEMPLATE;
     var text = state.replyMode === 'class'
-      ? CLASS_GROUP_TEMPLATE
-      : ((r && r.reply) || CLASS_GROUP_TEMPLATE);
+      ? defaultTpl
+      : ((r && r.reply) || defaultTpl);
     setText('#reply-template', text);
     var tSpec = $('#tab-reply-specific');
     var tClass = $('#tab-reply-class');
@@ -980,13 +1551,13 @@
     var box = $('#verdict-box');
     if (box) box.className = 'verdict-box ' + (LEVEL_BOX[res.level] || 'is-warn');
 
-    var tagMap = {
+    var tagMap = isEn() ? LEVEL_TAG_EN : {
       high: '高风险 · 请暂停操作',
       warn: '可疑 · 请先核实',
       safe: '暂未发现明显风险 · 仍请官方核实'
     };
-    setText('#verdict-tag', tagMap[res.level] || res.tag || '待核实');
-    setText('#verdict-source', source || '辅助识别完成');
+    setText('#verdict-tag', tagMap[res.level] || res.tag || t('待核实', 'Verify'));
+    setText('#verdict-source', source || t('辅助识别完成', 'Assisted check done'));
     setText('#verdict-title', res.title || '');
     setText('#verdict-summary', res.summary || '');
     setText('#next-step-text', res.next || '');
@@ -1096,7 +1667,7 @@
     var rawText = ((input && input.value) || '').trim();
 
     if (!rawText) {
-      toast('先贴一条想查的消息，或者点上面的例子试试');
+      toast(t('先贴一条想查的消息，或者点上面的例子试试', 'Paste a message first, or tap an example chip below'));
       if (input) input.focus();
       return;
     }
@@ -1110,7 +1681,7 @@
     var content = $('#verdict-content');
 
     if (!state.aiOnline) {
-      renderResult(localVerify(textToSend), textToSend, '本地快速识别', privacyInfo);
+      renderResult(localVerify(textToSend), textToSend, t('本地快速识别', 'Local Fast Check'), privacyInfo);
       return;
     }
 
@@ -1129,7 +1700,7 @@
 
       if (!res) {
         res = localVerify(textToSend);
-        source = '本地快速识别';
+        source = t('本地快速识别', 'Local Fast Check');
         if (errMsg) toast(errMsg);
       }
       renderResult(res, textToSend, source, privacyInfo);
@@ -1138,7 +1709,7 @@
     fetch('/api/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: textToSend, pin: getPin() }),
+      body: JSON.stringify({ text: textToSend, pin: getPin(), lang: state.lang }),
       signal: controller ? controller.signal : undefined
     }).then(function (resp) {
       if (resp.status === 401 || resp.status === 403) {
@@ -1152,18 +1723,19 @@
       var res = normalizeApiResult(data);
       if (!res) throw new Error('EMPTY');
       var srcLabel = (data.ragMatches && data.ragMatches.length)
-        ? '已对照校本案例辅助识别'
-        : '在线辅助识别';
+        ? t('已对照校本案例辅助识别', 'Campus Rules + AI Assisted')
+        : t('在线辅助识别', 'AI Assisted');
       finish(res, srcLabel);
     }).catch(function (err) {
       var msg = '';
-      if (err && err.message === 'PIN') msg = '访问口令不正确，已改用本地快速识别';
-      finish(null, '本地快速识别', msg);
+      if (err && err.message === 'PIN') msg = t('访问口令不正确，已改用本地快速识别', 'Invalid PIN; switched to local check');
+      finish(null, t('本地快速识别', 'Local Fast Check'), msg);
     });
   }
 
   function selectSample(index, autorun) {
-    var s = SAMPLES[index];
+    var list = getActiveSamples();
+    var s = list[index];
     if (!s) return;
     var chips = $$('#sample-chips .sample-chip');
     chips.forEach(function (c, i) {
@@ -1178,7 +1750,7 @@
     var box = $('#sample-chips');
     if (!box) return;
     box.innerHTML = '';
-    SAMPLES.slice(0, 5).forEach(function (s, i) {
+    getActiveSamples().slice(0, 5).forEach(function (s, i) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sample-chip';
@@ -1506,8 +2078,9 @@
     box.innerHTML = SCENE_TAGS.map(function (tag) {
       var cnt = getCasesForScene(tag).length;
       var active = state.caseScene === tag;
+      var label = isEn() ? (SCENE_TAGS_EN[tag] || tag) : tag;
       return '<button type="button" class="scene-chip' + (active ? ' is-active' : '') + '" data-scene="' + escapeHtml(tag) + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '">' +
-        escapeHtml(tag) + '<span class="scene-chip-cnt">' + cnt + '</span></button>';
+        escapeHtml(label) + '<span class="scene-chip-cnt">' + cnt + '</span></button>';
     }).join('');
   }
 
@@ -1578,6 +2151,9 @@
   }
 
   function caseLevelFlag(level) {
+    if (isEn()) {
+      return level === 'warn' ? { cls: 'is-warn', text: 'Suspicious' } : { cls: 'is-high', text: 'High Risk' };
+    }
     return level === 'warn' ? { cls: 'is-warn', text: '可疑' } : { cls: 'is-high', text: '高风险' };
   }
 
@@ -1600,7 +2176,14 @@
     var fullPool = getCasesForScene(state.caseScene);
     var cntEl = $('#case-list-count');
     if (cntEl) {
-      if (state.caseScene === '全部' && !state.caseExpanded && fullPool.length > 6) {
+      if (isEn()) {
+        var sceneEn = SCENE_TAGS_EN[state.caseScene] || state.caseScene;
+        if (state.caseScene === '全部' && !state.caseExpanded && fullPool.length > 6) {
+          cntEl.textContent = '6 featured campus cases (' + fullPool.length + ' total) · Tap a card to inspect';
+        } else {
+          cntEl.textContent = (state.caseScene === '全部' ? 'All campus scenes' : sceneEn) + ' · ' + CASES.length + ' cases · Tap to inspect';
+        }
+      } else if (state.caseScene === '全部' && !state.caseExpanded && fullPool.length > 6) {
         cntEl.textContent = '精选 6 份高发骗术（共 ' + fullPool.length + ' 份），点卡片看拆解';
       } else {
         cntEl.textContent = (state.caseScene === '全部' ? '全部校园场景' : state.caseScene) + ' · 共 ' + CASES.length + ' 份，点卡片看拆解';
@@ -1614,7 +2197,9 @@
       var showFoot = state.caseScene === '全部' && fullPool.length > 6;
       show(footAct, showFoot);
       if (expandBtn) {
-        expandBtn.textContent = state.caseExpanded ? '收起为精选 6 份' : ('展开全部 ' + fullPool.length + ' 份');
+        expandBtn.textContent = isEn()
+          ? (state.caseExpanded ? 'Show 6 featured' : ('Show all ' + fullPool.length + ' cases'))
+          : (state.caseExpanded ? '收起为精选 6 份' : ('展开全部 ' + fullPool.length + ' 份'));
       }
       if (shufBtn) show(shufBtn, !state.caseExpanded);
     }
@@ -1623,11 +2208,12 @@
     if (!box) return;
     box.innerHTML = CASES.map(function (c, i) {
       var flag = caseLevelFlag(c.level);
-      var sceneLabel = (c.sceneTags && c.sceneTags[0]) ? c.sceneTags[0] : '高发案例';
+      var rawScene = (c.sceneTags && c.sceneTags[0]) ? c.sceneTags[0] : '高发案例';
+      var sceneLabel = isEn() ? (SCENE_TAGS_EN[rawScene] || rawScene) : rawScene;
       return '<button type="button" class="case-card" data-case="' + i + '">' +
         '<div class="case-card-meta">' +
           '<span class="case-flag ' + flag.cls + '">' + flag.text + '</span>' +
-          '<span>' + escapeHtml(sceneLabel) + ' · ' + escapeHtml(c.channel || '群聊/短信') + '</span>' +
+          '<span>' + escapeHtml(sceneLabel) + ' · ' + escapeHtml(c.channel || t('群聊/短信', 'Chat/SMS')) + '</span>' +
         '</div>' +
         '<div class="case-card-main">' +
           '<h3 class="case-card-title">' + escapeHtml(c.title) + '</h3>' +
@@ -1665,11 +2251,11 @@
           '<h3>' + escapeHtml(c.title) + '</h3>' +
         '</div>' +
         '<div class="zen-section" style="margin-top:16px;">' +
-          '<div class="zen-section-head"><h2 class="zen-section-title">话术原文</h2><span class="zen-section-tip">点高亮看破绽</span></div>' +
+          '<div class="zen-section-head"><h2 class="zen-section-title">' + escapeHtml(t('话术原文', 'Original Script')) + '</h2><span class="zen-section-tip">' + escapeHtml(t('点高亮看破绽', 'Tap highlight for red flags')) + '</span></div>' +
           '<div class="annotated-box">' + buildCaseQuote(c) + '</div>' +
         '</div>' +
         '<div class="zen-section" style="margin-top:16px;">' +
-          '<h2 class="zen-section-title">关键破绽</h2>' +
+          '<h2 class="zen-section-title">' + escapeHtml(t('关键破绽', 'Key Red Flags')) + '</h2>' +
           '<div class="point-list">' +
             c.beats.map(function (b, k) {
               var bf = caseLevelFlag(b.level);
@@ -1686,12 +2272,12 @@
           '</div>' +
         '</div>' +
         '<div class="next-step-card" style="margin-top:16px;">' +
-          '<span class="next-step-label">记住这一句</span>' +
+          '<span class="next-step-label">' + escapeHtml(t('记住这一句', 'Key Takeaway')) + '</span>' +
           '<p class="next-step-body">' + escapeHtml(c.rule) + '</p>' +
         '</div>' +
         '<div class="wb-actions-row" style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">' +
-          '<button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-case-verify">丢进检测台试试</button>' +
-          '<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-case-reply">复制提醒发群</button>' +
+          '<button type="button" class="wb-btn wb-btn-primary wb-btn-sm" id="btn-case-verify">' + escapeHtml(t('丢进检测台试试', 'Test in Checker')) + '</button>' +
+          '<button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="btn-case-reply">' + escapeHtml(t('复制提醒发群', 'Copy Group Alert')) + '</button>' +
         '</div>';
     }
 
@@ -1894,7 +2480,7 @@
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#595959';
     ctx.font = '14px ' + FONT;
-    ctx.fillText(fitText(ctx, '长沙民政职业技术学院《智辨校园》· 案例均经脱敏处理，仅用于校园防骗教育', W - pad * 2), pad, H - 76);
+    ctx.fillText(fitText(ctx, '长沙民政职业技术学院软件学院《智辨校园》· 案例均经脱敏处理，仅用于校园防骗教育', W - pad * 2), pad, H - 76);
 
     ctx.fillStyle = '#8c8c8c';
     ctx.font = '14px ' + FONT;
@@ -1950,28 +2536,81 @@
     }
   };
 
+  var ELDER_SCENES_EN = {
+    medicine: {
+      title: 'Fake Doctor Miracle-Cure Videos',
+      lines: [
+        'Tip 1: Anyone in a white coat on short videos can be an actor, not a licensed doctor.',
+        'Tip 2: Claims of "3-day cures" for blood pressure or diabetes are false—no miracle cure exists.',
+        'Tip 3: Always buy medicine from licensed hospitals or pharmacies, never from video links.'
+      ]
+    },
+    pension: {
+      title: 'High-Interest Pension Scams',
+      lines: [
+        'Tip 1: Any offer promising "guaranteed returns far above bank rates" targets your savings.',
+        'Tip 2: Legitimate investments never guarantee profits or ask you to wire to personal accounts.',
+        'Tip 3: Keep retirement savings in official banks and ask family before investing.'
+      ]
+    },
+    grandson: {
+      title: 'AI Voice Impersonation Calls',
+      lines: [
+        'Tip 1: A crying voice claiming to be family can be cloned with AI in seconds.',
+        'Tip 2: Anyone demanding an urgent transfer and saying "do not tell anyone" is a major red flag.',
+        'Tip 3: Hang up and call your family member back on their saved number to verify.'
+      ]
+    },
+    egg: {
+      title: 'Free-Gift QR Code Data Traps',
+      lines: [
+        'Tip 1: Street booths offering free gifts for scanning a QR code often harvest your ID and bank info.',
+        'Tip 2: Leaked IDs can be misused for unauthorized loans or impersonation.',
+        'Tip 3: Never scan unknown QR codes or enter ID numbers for freebies.'
+      ]
+    }
+  };
+
   function buildSyncLines() {
     var r = state.lastResult;
+    if (isEn()) {
+      if (!r) {
+        return [
+          'Tip 1: When you receive an unfamiliar call or message, pause before taking any action.',
+          'Tip 2: Anyone asking for transfers, SMS codes, or clicking links—hang up and ask family first.',
+          'Tip 3: Always verify via official apps, your advisor, or Campus Security (0731-88272110).'
+        ];
+      }
+      var firstEn = (r.points && r.points[0]) ? r.points[0] : null;
+      var lvEn = r.level === 'safe' ? 'appears normal, though still worth double-checking' : 'shows strong scam warning signs';
+      var tagEn = firstEn ? String(firstEn.tag || 'Suspicious') : 'Suspicious signal';
+      var expEn = firstEn && firstEn.explain ? String(firstEn.explain) : 'Something looks off—do not trust it yet.';
+      return [
+        'Tip 1: We just checked this message and it ' + lvEn + '.',
+        'Tip 2: Main warning sign "' + tagEn + '" — ' + expEn,
+        'Tip 3: Never click links, share SMS codes, or transfer money. Ask family or call Campus Security (0731-88272110).'
+      ];
+    }
     if (!r) {
       return [
         '第一句：遇到拿不准的电话和消息，先别急着做决定。',
         '第二句：凡是让你转账、报验证码、点链接的，一律先挂断、先问家里人。',
-        '第三句：真有事要办，就打官方客服电话或者去柜台当面问，别信短信里的号码。'
+        '第三句：真有事要办，就打官方客服电话、找辅导员或拨打学校保卫部电话0731-88272110。'
       ];
     }
     var first = (r.points && r.points[0]) ? r.points[0] : null;
-    var levelWord = r.level === 'safe' ? '看着是正规的' : '很可能是骗子设的套';
+    var levelWord = r.level === 'safe' ? '看着是正规的' : '存在明显涉诈风险特征';
     var tag = first ? String(first.tag || '可疑') : '可疑信息';
     var explain = first && first.explain ? String(first.explain) : '看着不对劲，就先别信。';
     return [
       '第一句：孩子刚帮我查了一条消息，' + levelWord + '。',
-      '第二句：猫腻就在「' + tag + '」——' + explain,
-      '第三句：记住一句话，不点链接、不给验证码、不转账；拿不准就问孩子，或者打 110。'
+      '第二句：注意「' + tag + '」——' + explain,
+      '第三句：记住一句话，不点链接、不给验证码、不转账；拿不准先问孩子，或拨打学校保卫部电话0731-88272110。'
     ];
   }
 
   function stripPrefix(line) {
-    return String(line == null ? '' : line).replace(/^第[一二三]句[：:]\s*/, '');
+    return String(line == null ? '' : line).replace(/^(?:第[一二三]句|Tip\s*\d)[：:]\s*/i, '');
   }
 
   function renderElder(scene) {
@@ -1983,12 +2622,13 @@
 
     var key = (sel && sel.value) || 'medicine';
     var lines, sceneTitle;
+    var sceneBank = isEn() ? ELDER_SCENES_EN : ELDER_SCENES;
 
     if (key === 'sync') {
       lines = buildSyncLines();
-      sceneTitle = '刚才查的那条消息';
+      sceneTitle = t('刚才查的那条消息', 'Last Checked Message');
     } else {
-      var info = ELDER_SCENES[key] || ELDER_SCENES.medicine;
+      var info = sceneBank[key] || sceneBank.medicine;
       lines = info.lines.slice();
       sceneTitle = info.title;
     }
@@ -1999,11 +2639,11 @@
     var box = $('#elder-plain-box');
     if (box) {
       box.innerHTML = lines.map(function (line, i) {
-        var m = String(line).match(/^(第[一二三]句)[：:]\s*([\s\S]*)$/);
-        var head = m ? m[1] : ('第' + (i + 1) + '句');
+        var m = String(line).match(/^(第[一二三]句|Tip\s*\d)[：:]\s*([\s\S]*)$/i);
+        var head = m ? m[1] : (isEn() ? ('Tip ' + (i + 1)) : ('第' + (i + 1) + '句'));
         var body = m ? m[2] : String(line);
         return '<p style="margin:0 0 12px;font-size:1.0625rem;line-height:1.8;">' +
-          '<strong style="color:#b91c1c;">' + escapeHtml(head) + '：</strong>' +
+          '<strong style="color:#b91c1c;">' + escapeHtml(head) + (isEn() ? ': ' : '：') + '</strong>' +
           escapeHtml(body) + '</p>';
       }).join('');
     }
@@ -2037,12 +2677,12 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 56px ' + FONT;
-    ctx.fillText('防 骗 提 醒', W / 2, 102);
+    ctx.font = isEn() ? ('700 44px ' + FONT) : ('700 56px ' + FONT);
+    ctx.fillText(t('防 骗 提 醒', 'SCAM ALERT'), W / 2, 102);
 
     ctx.font = '600 22px ' + FONT;
     ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    ctx.fillText(fitText(ctx, state.elderSceneTitle || '家里长辈请看', W - 140), W / 2, 158);
+    ctx.fillText(fitText(ctx, state.elderSceneTitle || t('家里长辈请看', 'Safety Reminder for Family'), W - 140), W / 2, 158);
 
     /* 三句正文：自适应字号 */
     var lines = state.elderLines || [];
@@ -2114,27 +2754,27 @@
     ctx.textBaseline = 'top';
 
     var fromEl = $('#elder-from');
-    var fromText = ((fromEl && fromEl.value) || '').trim() || '长沙民政学子 · 提醒家人平安防骗';
+    var fromText = ((fromEl && fromEl.value) || '').trim() || t('长沙民政软件学院学子 · 提醒家人平安防骗', 'School of Software Student · Family Safety Card');
     ctx.fillStyle = '#b91c1c';
-    ctx.font = '700 24px ' + FONT;
+    ctx.font = '700 22px ' + FONT;
     var fromLines = wrapText(ctx, fromText, textMaxW).slice(0, 2);
-    var fy = footTop + 22;
+    var fy = footTop + 20;
     fromLines.forEach(function (ln) {
       ctx.fillText(ln, 54, fy);
-      fy += 32;
+      fy += 30;
     });
 
     ctx.fillStyle = '#92400e';
-    ctx.font = '600 18px ' + FONT;
-    var hotLines = wrapText(ctx, '涉及转账、验证码先挂断，拨打 96110 或问儿女', textMaxW).slice(0, 2);
+    ctx.font = '600 17px ' + FONT;
+    var hotLines = wrapText(ctx, t('遇可疑先挂断，拨打学校保卫部电话0731-88272110或问儿女', 'Hang up & verify: Campus Security 0731-88272110 or ask family'), textMaxW).slice(0, 2);
     hotLines.forEach(function (ln) {
-      ctx.fillText(ln, 54, fy + 8);
-      fy += 26;
+      ctx.fillText(ln, 54, fy + 6);
+      fy += 24;
     });
 
     ctx.fillStyle = 'rgba(146,64,14,0.78)';
-    ctx.font = '15px ' + FONT;
-    ctx.fillText('长沙民政职业技术学院 · 智辨校园', 54, footTop + 154);
+    ctx.font = '14px ' + FONT;
+    ctx.fillText(fitText(ctx, t('长沙民政职业技术学院软件学院 · 智辨校园', 'School of Software, Changsha Social Work College'), textMaxW), 54, footTop + 156);
 
     if (hasQr) {
       ctx.fillStyle = '#ffffff';
@@ -2149,7 +2789,7 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#7c2d12';
       ctx.font = '600 13px ' + FONT;
-      ctx.fillText('微信扫码查消息真假', qrX + qrSize / 2, qrY + qrSize + 6);
+      ctx.fillText(t('微信扫码查消息真假', 'Scan to check messages'), qrX + qrSize / 2, qrY + qrSize + 6);
     }
   }
 
@@ -2161,25 +2801,25 @@
 
   function speakElderNative(speechText, rate) {
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-      setSpeechStatus('当前浏览器不支持语音朗读，可以改用保存图片发给长辈。');
-      toast('当前浏览器不支持语音朗读');
+      setSpeechStatus(t('当前浏览器不支持语音朗读，可以改用保存图片发给长辈。', 'Speech synthesis is unavailable in this browser; please save the image instead.'));
+      toast(t('当前浏览器不支持语音朗读', 'Speech synthesis unavailable'));
       return;
     }
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(speechText);
-      u.lang = 'zh-CN';
+      u.lang = isEn() ? 'en-US' : 'zh-CN';
       u.rate = rate;
       u.pitch = 1;
       u.volume = 1;
-      u.onstart = function () { setSpeechStatus('正在朗读中...（语速 ' + rate + '）'); };
-      u.onend = function () { setSpeechStatus('朗读完毕，可以再放一次或保存图片。'); };
-      u.onerror = function () { setSpeechStatus('朗读被中断或当前环境不支持。'); };
+      u.onstart = function () { setSpeechStatus(t('正在朗读中...（语速 ' + rate + '）', 'Reading aloud... (speed ' + rate + ')')); };
+      u.onend = function () { setSpeechStatus(t('朗读完毕，可以再放一次或保存图片。', 'Finished reading. Replay or save the poster.')); };
+      u.onerror = function () { setSpeechStatus(t('朗读被中断或当前环境不支持。', 'Playback stopped or unsupported.')); };
 
       window.speechSynthesis.speak(u);
-      setSpeechStatus('正在准备朗读...（语速 ' + rate + '）');
+      setSpeechStatus(t('正在准备朗读...（语速 ' + rate + '）', 'Preparing voice... (speed ' + rate + ')'));
     } catch (e) {
-      setSpeechStatus('朗读失败，当前环境可能不支持语音合成。');
+      setSpeechStatus(t('朗读失败，当前环境可能不支持语音合成。', 'Voice playback failed.'));
     }
   }
 
@@ -2188,11 +2828,11 @@
     var rate = Number((rateEl && rateEl.value) || 0.82);
     if (!isFinite(rate) || rate <= 0) rate = 0.82;
 
-    var lines = state.elderLines && state.elderLines.length ? state.elderLines : ELDER_SCENES.medicine.lines;
-    var speechText = lines.map(stripPrefix).join('。');
+    var lines = state.elderLines && state.elderLines.length ? state.elderLines : (isEn() ? ELDER_SCENES_EN.medicine.lines : ELDER_SCENES.medicine.lines);
+    var speechText = lines.map(stripPrefix).join(isEn() ? ' ' : '。');
 
-    // 本地 file:// 打开时直接走浏览器原生语音
-    if (window.location.protocol === 'file:') {
+    // 本地 file:// 或英文模式直接走浏览器原生语音
+    if (window.location.protocol === 'file:' || isEn()) {
       return speakElderNative(speechText, rate);
     }
 
@@ -2305,9 +2945,62 @@
   var ARENA_POOL = ARENA_QUESTIONS.concat(Array.isArray(window.ZHIBIAN_EXTRA_ARENA) ? window.ZHIBIAN_EXTRA_ARENA : []);
   ARENA_QUESTIONS = pickRandom(ARENA_POOL, 5);
 
+  var ARENA_EN = [
+    {
+      scene: 'Scholarship Link',
+      prompt: 'You receive two messages about a campus scholarship. Which one is safer to trust?',
+      options: [
+        { text: 'Click http://csmz-grant.xyz before midnight and enter your bank card + SMS code.', safe: false },
+        { text: 'Check the official announcement on www.csmzxy.edu.cn or confirm with your advisor.', safe: true }
+      ],
+      explain: 'Official school sites end in .edu.cn and never ask for bank cards or SMS verification codes via external links.'
+    },
+    {
+      scene: 'Campus Part-Time Job',
+      prompt: 'A chat message offers 300 RMB/day for phone tasks, asking you to prepay 199 RMB first. What should you do?',
+      options: [
+        { text: 'Refuse immediately—prepaying for "task commissions" is a classic scam.', safe: true },
+        { text: 'Try one small order since they promise instant refund plus commission.', safe: false }
+      ],
+      explain: 'Scammers often refund the first tiny order to hook you before locking up thousands of RMB on larger tasks.'
+    },
+    {
+      scene: 'AI Video Call',
+      prompt: 'A friend sends a 5-second blurry video asking you to urgently transfer 3,200 RMB to another card. Your move?',
+      options: [
+        { text: 'Transfer quickly since you saw their face in the short video.', safe: false },
+        { text: 'Pause and call your friend\'s saved phone number or confirm in person first.', safe: true }
+      ],
+      explain: 'AI face-swap and voice cloning can fake short clips easily. Always verify via a direct phone call or face-to-face.'
+    },
+    {
+      scene: 'Fake Police / Visa Call',
+      prompt: 'A caller claims your visa/bank account is involved in money laundering and demands a transfer to a "safe account".',
+      options: [
+        { text: 'Hang up immediately and call Campus Security (0731-88272110) or 110 to verify.', safe: true },
+        { text: 'Keep it secret and follow their screen-sharing instructions to prove innocence.', safe: false }
+      ],
+      explain: 'Police and immigration officers never ask for transfers to a "safe account" or screen sharing over the phone.'
+    },
+    {
+      scene: 'Express Parcel Refund',
+      prompt: 'An SMS claims your parcel was lost and offers a double refund via a .top link asking for passport/bank details.',
+      options: [
+        { text: 'Open the link quickly so you don\'t miss the double compensation.', safe: false },
+        { text: 'Ignore the SMS link and check logistics directly inside the original shopping app.', safe: true }
+      ],
+      explain: 'Genuine couriers and e-commerce platforms process refunds inside the original app without external forms.'
+    }
+  ];
+
+  function getActiveArena() {
+    return isEn() ? ARENA_EN : ARENA_QUESTIONS;
+  }
+
   function applyArenaAnswer(choice, silent) {
     var arena = state.arena;
-    var q = ARENA_QUESTIONS[arena.idx];
+    var list = getActiveArena();
+    var q = list[arena.idx];
     if (!q) return;
 
     arena.locked = true;
@@ -2328,13 +3021,13 @@
         btn.classList.add('is-selected', 'is-right');
         if (badge) {
           badge.className = 'opt-badge is-safe';
-          badge.textContent = '安全靠谱 ✓';
+          badge.textContent = t('安全靠谱 ✓', 'Safer Choice ✓');
         }
       } else if (i === choice) {
         btn.classList.add('is-wrong');
         if (badge) {
           badge.className = 'opt-badge is-high';
-          badge.textContent = '有风险 ✗';
+          badge.textContent = t('有风险 ✗', 'Risky ✗');
         }
       }
     });
@@ -2343,27 +3036,34 @@
     if (fb) {
       fb.className = 'verdict-box ' + (ok ? 'is-safe' : 'is-warn');
       fb.innerHTML =
-        '<h3 class="verdict-title">' + (ok ? '答对了 ✓' : '这题可惜了 ✗') + '</h3>' +
+        '<h3 class="verdict-title">' + (ok ? t('答对了 ✓', 'Correct ✓') : t('这题可惜了 ✗', 'Watch Out ✗')) + '</h3>' +
         '<p class="verdict-summary">' + escapeHtml(q.explain) + '</p>';
       show(fb, true);
     }
 
-    setText('#arena-hud', '第 ' + (arena.idx + 1) + ' / ' + ARENA_QUESTIONS.length + ' 题 · 得分 ' + arena.score);
+    setText('#arena-hud', isEn()
+      ? ('Q ' + (arena.idx + 1) + ' / ' + list.length + ' · Score ' + arena.score)
+      : ('第 ' + (arena.idx + 1) + ' / ' + list.length + ' 题 · 得分 ' + arena.score));
 
     var nextBtn = $('#btn-arena-next');
     if (nextBtn) {
-      nextBtn.textContent = (arena.idx === ARENA_QUESTIONS.length - 1) ? '查看我的好网民证书' : '下一题';
+      nextBtn.textContent = (arena.idx === list.length - 1)
+        ? t('查看我的好网民证书', 'View Certificate')
+        : t('下一题', 'Next');
       show(nextBtn, true);
     }
   }
 
   function renderArena() {
     var arena = state.arena;
-    var q = ARENA_QUESTIONS[arena.idx];
+    var list = getActiveArena();
+    var q = list[arena.idx];
     if (!q) return;
 
     setText('#arena-scene-title', String(q.scene || '').replace(/^第\s*\d+\s*题\s*[·・]\s*/, ''));
-    setText('#arena-hud', '第 ' + (arena.idx + 1) + ' / ' + ARENA_QUESTIONS.length + ' 题 · 得分 ' + arena.score);
+    setText('#arena-hud', isEn()
+      ? ('Q ' + (arena.idx + 1) + ' / ' + list.length + ' · Score ' + arena.score)
+      : ('第 ' + (arena.idx + 1) + ' / ' + list.length + ' 题 · 得分 ' + arena.score));
     setText('#arena-prompt', q.prompt);
 
     var cards = $('#arena-cards');
@@ -2373,7 +3073,7 @@
         return '<button type="button" class="arena-option" data-opt="' + i + '">' +
           '<span class="opt-key">' + key + '</span>' +
           '<span class="opt-text">' + escapeHtml(opt.text) + '</span>' +
-          '<span class="opt-badge">点击选择</span>' +
+          '<span class="opt-badge">' + escapeHtml(t('点击选择', 'Select')) + '</span>' +
           '</button>';
       }).join('');
     }
@@ -2387,7 +3087,7 @@
 
     var nextBtn = $('#btn-arena-next');
     if (nextBtn) {
-      nextBtn.textContent = '下一题';
+      nextBtn.textContent = t('下一题', 'Next');
       show(nextBtn, false);
     }
 
@@ -2399,7 +3099,8 @@
 
   function arenaNext() {
     var arena = state.arena;
-    if (arena.idx < ARENA_QUESTIONS.length - 1) {
+    var list = getActiveArena();
+    if (arena.idx < list.length - 1) {
       arena.idx += 1;
       renderArena();
     } else {
@@ -2409,9 +3110,11 @@
       var certArea = $('#arena-cert-area');
       show(certArea, true);
       drawCert();
-      var totalQ = ARENA_QUESTIONS.length || 5;
+      var totalQ = list.length || 5;
       var rightQ = Math.max(0, Math.min(totalQ, Math.round(arena.score / (100 / totalQ))));
-      toast(rightQ >= 3 ? '全部答完，已按正确率生成你的专属证书' : '全部答完，已生成实训复盘卡片，建议多看真案例再挑战');
+      toast(rightQ >= 3
+        ? t('全部答完，已按正确率生成你的专属证书', 'Completed! Your certificate is ready.')
+        : t('全部答完，已生成实训复盘卡片，建议多看真案例再挑战', 'Completed! Review more cases and try again.'));
     }
   }
 
@@ -2543,8 +3246,8 @@
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = tier.orgColor;
-    ctx.font = '700 26px ' + FONT;
-    ctx.fillText('长沙民政职业技术学院 · 智辨校园', W / 2, 96);
+    ctx.font = '700 24px ' + FONT;
+    ctx.fillText(t('长沙民政职业技术学院软件学院 · 智辨校园', 'School of Software, Changsha Social Work College · ZhiBian'), W / 2, 96);
 
     ctx.fillStyle = tier.titleColor;
     ctx.font = '700 58px ' + FONT;
@@ -2989,6 +3692,18 @@
   function buildCounselorSummaryText() {
     var r = state.lastResult;
     if (!r) return '';
+    if (isEn()) {
+      var lvEn = r.level === 'high' ? 'High Risk' : (r.level === 'warn' ? 'Suspicious' : 'No Obvious Risk');
+      var ptsEn = (r.points || []).slice(0, 3).map(function (p, i) {
+        return (i + 1) + '. [' + (p.tag || 'Signal') + '] ' + (p.quote ? '"' + p.quote + '" — ' : '') + (p.explain || '');
+      }).join('\n');
+      return '[ZhiBian Campus · Risk Check Summary]\n' +
+        'Risk Level: ' + lvEn + ' (' + (r.title || 'Please verify') + ')\n' +
+        (ptsEn ? 'Key Signals:\n' + ptsEn + '\n' : '') +
+        'Next Step: ' + (r.next || 'Please inform your advisor or call Campus Security at 0731-88272110.') + '\n' +
+        'Redacted Text: ' + String(state.lastText || '').slice(0, 160) + (String(state.lastText || '').length > 160 ? '…' : '') + '\n' +
+        '(For reference only. Please confirm with your advisor or Campus Security 0731-88272110.)';
+    }
     var lvText = r.level === 'high' ? '高风险' : (r.level === 'warn' ? '可疑' : '暂未发现明显风险');
     var pts = (r.points || []).slice(0, 3).map(function (p, i) {
       return (i + 1) + '. [' + (p.tag || '风险点') + '] ' + (p.quote ? '“' + p.quote + '” — ' : '') + (p.explain || '');
@@ -2996,9 +3711,9 @@
     return '【智辨校园·消息风险检测结论】\n' +
       '风险等级：' + lvText + '（' + (r.title || '请核实') + '）\n' +
       (pts ? '主要可疑点：\n' + pts + '\n' : '') +
-      '建议动作：' + (r.next || '请联系辅导员或通过学校官方渠道核实。') + '\n' +
+      '建议动作：' + (r.next || '请及时告知辅导员或拨打学校保卫部电话0731-88272110核实。') + '\n' +
       '待核实内容（已脱敏）：' + String(state.lastText || '').slice(0, 160) + (String(state.lastText || '').length > 160 ? '…' : '') + '\n' +
-      '（注：以上由智辨校园辅助识别生成，请老师协助核实真伪。）';
+      '（注：本工具仅提供辅助识别参考，请老师协助核实真伪。）';
   }
 
   function drawAlertCard() {
@@ -3010,10 +3725,10 @@
     if (!ctx) return;
 
     var palette = r.level === 'high'
-      ? { head: '#b42318', tint: '#fef3f2', border: '#fecdca', badge: '高风险预警 · 请暂停操作' }
+      ? { head: '#b42318', tint: '#fef3f2', border: '#fecdca', badge: t('高风险预警 · 请暂停操作', 'HIGH RISK · STOP & VERIFY') }
       : (r.level === 'warn'
-        ? { head: '#b54708', tint: '#fffaeb', border: '#fedf89', badge: '可疑风险 · 请先核实真伪' }
-        : { head: '#1a4be0', tint: '#eef3ff', border: '#c5d7ff', badge: '防骗核实提醒 · 以官方为准' });
+        ? { head: '#b54708', tint: '#fffaeb', border: '#fedf89', badge: t('可疑风险 · 请先核实真伪', 'SUSPICIOUS · VERIFY FIRST') }
+        : { head: '#1a4be0', tint: '#eef3ff', border: '#c5d7ff', badge: t('防骗核实提醒 · 以官方为准', 'SAFETY REMINDER · VERIFY') });
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
@@ -3030,26 +3745,26 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = '600 18px ' + FONT;
-    ctx.fillText('长沙民政 · 智辨校园 班级群防骗提醒图', 64, 58);
+    ctx.font = '600 17px ' + FONT;
+    ctx.fillText(fitText(ctx, t('长沙民政职业技术学院软件学院 · 智辨校园 防骗提醒图', 'School of Software, Changsha Social Work College · ZhiBian Alert'), W - 128), 64, 58);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 38px ' + FONT;
-    ctx.fillText(fitText(ctx, palette.badge, W - 128), 64, 94);
+    ctx.font = isEn() ? ('700 32px ' + FONT) : ('700 38px ' + FONT);
+    ctx.fillText(fitText(ctx, palette.badge, W - 128), 64, 96);
 
     ctx.font = '500 20px ' + FONT;
     ctx.fillStyle = 'rgba(255,255,255,0.94)';
-    ctx.fillText(fitText(ctx, r.title || '收到可疑消息，先核实再操作', W - 128), 64, 150);
+    ctx.fillText(fitText(ctx, r.title || t('收到可疑消息，先核实再操作', 'Verify before taking action'), W - 128), 64, 150);
 
     var y = 224;
     ctx.fillStyle = '#111111';
     ctx.font = '700 22px ' + FONT;
-    ctx.fillText('核心风险点（为什么要注意）', 48, y);
+    ctx.fillText(t('核心风险点（为什么要注意）', 'Key Risk Signals'), 48, y);
     y += 38;
 
     var pts = (r.points && r.points.length)
       ? r.points.slice(0, 3)
-      : [{ tag: '谨慎核实', explain: r.summary || '涉及陌生链接、转账或个人信息，务必先联系辅导员核实。', action: r.next || '' }];
+      : [{ tag: t('谨慎核实', 'Verify Carefully'), explain: r.summary || t('涉及陌生链接、转账或个人信息，务必先告知辅导员核实。', 'Verify links, payments, or personal info with your advisor first.'), action: r.next || '' }];
 
     pts.forEach(function (p, idx) {
       ctx.fillStyle = palette.tint;
@@ -3061,7 +3776,7 @@
 
       ctx.fillStyle = palette.head;
       ctx.font = '700 19px ' + FONT;
-      ctx.fillText((idx + 1) + '. ' + fitText(ctx, (p.tag || '风险点') + (p.quote ? '：' + p.quote : ''), W - 136), 64, y + 14);
+      ctx.fillText((idx + 1) + '. ' + fitText(ctx, (p.tag || t('风险点', 'Risk')) + (p.quote ? (isEn() ? ': ' : '：') + p.quote : ''), W - 136), 64, y + 14);
 
       ctx.fillStyle = '#374151';
       ctx.font = '400 17px ' + FONT;
@@ -3084,41 +3799,45 @@
 
     ctx.fillStyle = '#1a4be0';
     ctx.font = '700 19px ' + FONT;
-    ctx.fillText('官方核实渠道与求助方式', 64, boxY + 14);
+    ctx.fillText(t('官方核实渠道与求助方式', 'Official Verification Channels'), 64, boxY + 14);
 
     var counselorInput = $('#alert-counselor-input');
-    var contactLine = ((counselorInput && counselorInput.value) || '').trim() || '联系本班辅导员 / 校保卫处 / 国家反诈专线 96110';
+    var contactLine = ((counselorInput && counselorInput.value) || '').trim() || t('及时告知辅导员 / 学校保卫部电话 0731-88272110', 'Contact your Advisor / Campus Security 0731-88272110');
     ctx.fillStyle = '#111111';
     ctx.font = '600 17px ' + FONT;
-    ctx.fillText(fitText(ctx, '核实联系：' + contactLine, W - 132), 64, boxY + 48);
+    ctx.fillText(fitText(ctx, t('核实联系：', 'Contact: ') + contactLine, W - 132), 64, boxY + 48);
 
     ctx.fillStyle = '#595959';
-    ctx.font = '500 16px ' + FONT;
-    ctx.fillText('学校官网：www.csmzxy.edu.cn   ·   反诈专线：96110   ·   紧急报警：110', 64, boxY + 80);
+    ctx.font = '500 15px ' + FONT;
+    ctx.fillText(t('学校官网：www.csmzxy.edu.cn   ·   保卫部：0731-88272110   ·   报警：110', 'Official Site: www.csmzxy.edu.cn  ·  Security: 0731-88272110  ·  Police: 110'), 64, boxY + 80);
 
-    var footY = 752;
+    var footY = 748;
     var hasQr = !!(window.ZhiBianQR && typeof window.ZhiBianQR.draw === 'function');
     var qrSize = 136;
     var qrX = W - 48 - qrSize;
-    var qrY = footY + 6;
+    var qrY = footY + 8;
     var leftMaxW = hasQr ? (qrX - 72) : (W - 96);
 
     ctx.fillStyle = '#111111';
-    ctx.font = '700 20px ' + FONT;
-    ctx.fillText('遇事别慌，转发班级群提醒同学', 48, footY + 12);
+    ctx.font = '700 19px ' + FONT;
+    ctx.fillText(t('遇事别慌，转发班级群提醒同学', 'Stay calm & share with classmates'), 48, footY + 10);
 
     ctx.fillStyle = '#595959';
-    ctx.font = '400 16px ' + FONT;
-    var tipLines = wrapText(ctx, '本工具仅作辅助识别，涉及转账、银行卡、验证码、助学金，请联系辅导员或拨打 96110。', leftMaxW).slice(0, 3);
-    var ty = footY + 48;
+    ctx.font = '400 15px ' + FONT;
+    var disclaimerCanvas = t(
+      '本工具仅提供辅助识别参考，遇到可疑情况及时告知辅导员或拨打学校保卫部电话0731-88272110，天上不会掉馅饼，务必提高警惕。',
+      'For reference only. Contact your advisor or Campus Security at 0731-88272110 if anything seems suspicious. Stay alert!'
+    );
+    var tipLines = wrapText(ctx, disclaimerCanvas, leftMaxW).slice(0, 4);
+    var ty = footY + 42;
     tipLines.forEach(function (ln) {
       ctx.fillText(ln, 48, ty);
-      ty += 25;
+      ty += 22;
     });
 
     ctx.fillStyle = '#8b929e';
-    ctx.font = '14px ' + FONT;
-    ctx.fillText('生成时间：' + dateCn() + ' · 智辨校园 v2.3', 48, footY + 140);
+    ctx.font = '13px ' + FONT;
+    ctx.fillText(t('生成时间：' + dateCn() + ' · 智辨校园 v2.4', 'Generated ' + dateFile() + ' · ZhiBian v2.4'), 48, footY + 148);
 
     if (hasQr) {
       ctx.fillStyle = '#ffffff';
@@ -3133,7 +3852,7 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#374151';
       ctx.font = '600 13px ' + FONT;
-      ctx.fillText('微信扫码查消息真假', qrX + qrSize / 2, qrY + qrSize + 4);
+      ctx.fillText(t('微信扫码查消息真假', 'Scan to check messages'), qrX + qrSize / 2, qrY + qrSize + 4);
     }
   }
 
@@ -3671,26 +4390,34 @@
             note: note,
             text: state.lastText,
             riskLevel: r.level || 'high',
-            verdictTitle: r.title || ''
+            verdictTitle: r.title || '',
+            lang: state.lang
           })
         }).then(function (resp) { return resp.json(); }).then(function (d) {
           btnSubmit.disabled = false;
           if (d && d.ok) {
-            showTicket(d.summaryText, '已生成核实单 ' + d.ticketId + ' 并脱敏入队，点下方按钮直接发给老师即可！');
+            showTicket(d.summaryText, t('已生成核实单 ' + d.ticketId + ' 并脱敏入队，点下方按钮直接发给老师即可！', 'Ticket ' + d.ticketId + ' created and redacted. Copy and send it to your advisor!'));
             loadDashboard();
           } else {
-            if (status) status.textContent = (d && d.error) || '提交失败，请稍后重试。';
+            if (status) status.textContent = (d && d.error) || t('提交失败，请稍后重试。', 'Submission failed, please retry.');
           }
         }).catch(function () {
           btnSubmit.disabled = false;
           var localId = 'RV-LOCAL-' + dateFile().replace(/-/g, '');
-          var fallbackTxt = '【智辨校园·人工核实单 ' + localId + '】\n核实对象：' +
-            (target === 'security' ? '学校保卫处' : '班级辅导员') + (unit ? '（' + unit + '）' : '') +
-            '\n系统初筛：' + (r.title || '存在可疑风险特征') +
-            '\n已脱敏原文：' + redactPrivacy(state.lastText).redactedText.slice(0, 180) +
-            (note ? '\n补充说明：' + redactPrivacy(note).redactedText : '') +
-            '\n请老师帮忙核实该消息是否属实，谢谢！';
-          showTicket(fallbackTxt, '当前离线模式，已在本地生成脱敏核实单，直接复制发给辅导员即可。');
+          var fallbackTxt = isEn()
+            ? ('[ZhiBian Campus · Verification Ticket ' + localId + ']\nTo: ' +
+              (target === 'security' ? 'Campus Security Dept (0731-88272110)' : 'Class / International Student Advisor') + (unit ? ' (' + unit + ')' : '') +
+              '\nInitial Screen: ' + (r.title || 'Suspicious patterns detected') +
+              '\nRedacted Text: ' + redactPrivacy(state.lastText).redactedText.slice(0, 180) +
+              (note ? '\nNote: ' + redactPrivacy(note).redactedText : '') +
+              '\nCould you please help verify this message? Thank you!')
+            : ('【智辨校园·人工核实单 ' + localId + '】\n核实对象：' +
+              (target === 'security' ? '学校保卫部（0731-88272110）' : '班级辅导员') + (unit ? '（' + unit + '）' : '') +
+              '\n系统初筛：' + (r.title || '存在可疑风险特征') +
+              '\n已脱敏原文：' + redactPrivacy(state.lastText).redactedText.slice(0, 180) +
+              (note ? '\n补充说明：' + redactPrivacy(note).redactedText : '') +
+              '\n请老师帮忙核实该消息是否属实，谢谢！');
+          showTicket(fallbackTxt, t('当前离线模式，已在本地生成脱敏核实单，直接复制发给辅导员即可。', 'Offline mode: ticket generated locally. Copy and send to your advisor.'));
         });
       });
     }
@@ -3864,9 +4591,131 @@
     }
   }
 
+  function applyLanguage(lang, silent) {
+    var nextLang = lang === 'en' ? 'en' : 'zh';
+    state.lang = nextLang;
+    try { localStorage.setItem('zhibian_lang', nextLang); } catch (e) { /* ignore */ }
+    document.documentElement.lang = nextLang === 'en' ? 'en' : 'zh-CN';
+    document.title = nextLang === 'en'
+      ? 'ZhiBian Campus · Anti-Fraud Message Checker'
+      : '智辨校园 · 消息真假核验';
+
+    var dict = I18N_TEXT[nextLang] || I18N_TEXT.zh;
+    $$('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (key && Object.prototype.hasOwnProperty.call(dict, key)) {
+        el.textContent = dict[key];
+      }
+    });
+
+    var phDict = I18N_PH[nextLang] || I18N_PH.zh;
+    $$('[data-i18n-placeholder]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-placeholder');
+      if (key && Object.prototype.hasOwnProperty.call(phDict, key)) {
+        el.setAttribute('placeholder', phDict[key]);
+      }
+    });
+
+    var safetyEl = $('#zen-safety-text');
+    if (safetyEl) {
+      safetyEl.innerHTML = nextLang === 'en' ? SAFETY_HTML_EN : SAFETY_HTML_ZH;
+    }
+
+    var techList = $('#about-tech-list');
+    if (techList) {
+      techList.innerHTML = nextLang === 'en'
+        ? '<li><strong>Semester Updates</strong>: Jointly updated each semester with Campus Security Dept (0731-88272110), Student Affairs, and advisors, plus anonymous scam tip submissions.</li>' +
+          '<li><strong>Architecture</strong>: Local deterministic rules + campus RAG knowledge base + browser-local WASM OCR + optional cloud LLM enhancement.</li>'
+        : '<li><strong>学期更新</strong>：联合学校保卫部（0731-88272110）、学工部与辅导员每学期脱敏更新校本案例，并支持师生匿名上报鉴伪入库。</li>' +
+          '<li><strong>技术底座</strong>：本地规则引擎 + 校本 RAG 知识库 + 浏览器 WASM 离线 OCR + 可选云端语义增强。</li>';
+    }
+
+    var orgList = $('#about-org-list');
+    if (orgList) {
+      orgList.innerHTML = nextLang === 'en'
+        ? '<li><strong>Institution</strong>: School of Software, Changsha Social Work College (Student Affairs / Campus Security Dept 0731-88272110)</li>' +
+          '<li><strong>Student Team</strong>: ZhiBian Campus Dev Team · 6th Cyber Culture Festival</li>' +
+          '<li><strong>Roadmap</strong>: V1 Basic Check → <strong>V2.4 Bilingual & Campus Security Hotline (Current)</strong> → V3 Official Portal Integration</li>' +
+          '<li><strong>Updated</strong>: 2026-12-22 · Contains AI-assisted content</li>'
+        : '<li><strong>指导单位</strong>：长沙民政职业技术学院软件学院（学工部 / 学校保卫部 0731-88272110）</li>' +
+          '<li><strong>学生团队</strong>：智辨校园研发团队 · 第六届网络文化节</li>' +
+          '<li><strong>版本路线</strong>：V1 基础检测 → <strong>V2.4 双语直检与校园保卫联防（当前）</strong> → V3 校级官网与公众号接入</li>' +
+          '<li><strong>更新时间</strong>：2026-12-22 · 含 AI 辅助内容，按《标识办法》标注</li>';
+    }
+
+    var toggleBtn = $('#btn-lang-toggle');
+    if (toggleBtn) {
+      toggleBtn.textContent = nextLang === 'en' ? '中文' : 'EN';
+      toggleBtn.setAttribute('aria-pressed', nextLang === 'en' ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', nextLang === 'en' ? '切换为中文' : 'Switch to English');
+    }
+
+    var elderFrom = $('#elder-from');
+    if (elderFrom) {
+      var val = (elderFrom.value || '').trim();
+      var zhDef = '长沙民政软件学院学子 · 提醒家人平安防骗';
+      var enDef = 'School of Software Student · Family Safety Card';
+      if (!val || val === zhDef || val === enDef || val === '长沙民政学子 · 提醒家人平安防骗') {
+        elderFrom.value = nextLang === 'en' ? enDef : zhDef;
+      }
+    }
+
+    var alertContact = $('#alert-counselor-input');
+    if (alertContact) {
+      var cVal = (alertContact.value || '').trim();
+      var zhC = '及时告知辅导员 / 学校保卫部电话 0731-88272110';
+      var enC = 'Contact Advisor / Campus Security 0731-88272110';
+      if (!cVal || cVal === zhC || cVal === enC) {
+        alertContact.value = nextLang === 'en' ? enC : zhC;
+      }
+    }
+
+    var certName = $('#cert-name');
+    if (certName) {
+      var nVal = (certName.value || '').trim();
+      if (!nVal || nVal === '民院好网民' || nVal === 'Campus Cyber Guardian') {
+        certName.value = nextLang === 'en' ? 'Campus Cyber Guardian' : '民院好网民';
+      }
+    }
+
+    buildSampleChips();
+    renderArchive();
+    try { renderElder(); } catch (e) { /* ignore */ }
+    try {
+      state.arena.idx = 0;
+      state.arena.score = 0;
+      state.arena.picks = [];
+      state.arena.locked = false;
+      state.arena.done = false;
+      show($('#arena-cert-area'), false);
+      renderArena();
+    } catch (e) { /* ignore */ }
+
+    if (state.lastResult && state.lastText) {
+      updateReplyBox();
+      renderPoints(state.lastResult.points || []);
+      if ($('#alert-card-modal') && !$('#alert-card-modal').hidden) {
+        drawAlertCard();
+      }
+    }
+
+    if (!silent) {
+      toast(nextLang === 'en' ? 'Switched to English' : '已切换为中文版');
+    }
+  }
+
+  function bindLangToggle() {
+    var btn = $('#btn-lang-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      applyLanguage(isEn() ? 'zh' : 'en', false);
+    });
+  }
+
   function boot() {
     buildSampleChips();
     bindNav();
+    bindLangToggle();
     bindViewJumps();
     bindVerify();
     bindOcr();
@@ -3890,8 +4739,7 @@
       renderElder('medicine');
     } catch (e) { /* ignore */ }
 
-    renderArchive();
-    renderArena();
+    applyLanguage(state.lang, true);
 
     checkAiStatus();
     loadCampusStats();
