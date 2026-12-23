@@ -3937,6 +3937,7 @@ body.v2-clean {
   padding: 0;
   font: inherit;
   color: #6b7280;
+  text-decoration: none;
   cursor: pointer;
 }
 
